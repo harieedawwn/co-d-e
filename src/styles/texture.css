@@ -1,0 +1,60 @@
+:root {
+  --bg-paper: #FAF9F6;
+  --bg-card: #FFFFFF;
+  --ink-primary: #111827;
+  --ink-muted: #4B5563;
+  --border-subtle: #E5E7EB;
+  --border-tactile: #D1D5DB;
+  --accent-cobalt: #2563EB;
+  --accent-cobalt-dark: #1D4ED8;
+  --accent-emerald: #10B981;
+  --accent-amber: #F59E0B;
+  --accent-coral: #EF4444;
+  --code-surface: #0F172A;
+}
+
+body {
+  background-color: var(--bg-paper);
+  color: var(--ink-primary);
+  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.code-font {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Ultra-subtle matte paper grain overlay (0 KB external assets) */
+.paper-grain {
+  position: relative;
+}
+
+.paper-grain::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 40;
+  opacity: 0.028;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Tactile Brilliant-style 3D pressable surfaces */
+.tactile-card {
+  background: var(--bg-card);
+  border: 1.5px solid var(--border-subtle);
+  border-bottom-width: 3px;
+  border-bottom-color: var(--border-tactile);
+  border-radius: 16px;
+}
+
+.tactile-btn {
+  border-bottom-width: 3px;
+  transition: transform 90ms cubic-bezier(0.22, 1, 0.36, 1), border-bottom-width 90ms ease;
+}
+
+.tactile-btn:active:not(:disabled) {
+  transform: translateY(2px);
+  border-bottom-width: 1px;
+}
