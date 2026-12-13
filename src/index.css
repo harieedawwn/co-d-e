@@ -1,0 +1,77 @@
+@import "tailwindcss";
+@import "./styles/texture.css";
+
+@theme {
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --color-paper: #FAF9F6;
+  --color-card: #FFFFFF;
+  --color-ink: #111827;
+  --color-muted: #4B5563;
+  --color-subtle: #E5E7EB;
+  --color-tactile: #D1D5DB;
+  --color-cobalt: #2563EB;
+  --color-cobalt-dark: #1D4ED8;
+  --color-emerald: #10B981;
+  --color-amber: #F59E0B;
+  --color-coral: #EF4444;
+  --color-code: #0F172A;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  overflow-x: hidden;
+}
+
+button {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button:disabled {
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 2.5px solid var(--accent-cobalt);
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+
+/* tactile pressable button: colored base + darker bottom lip */
+.btn-primary {
+  background: var(--accent-cobalt);
+  color: #fff;
+  border: 1.5px solid var(--accent-cobalt-dark);
+  border-bottom: 3px solid #1E3A8A;
+  border-radius: 14px;
+}
+.btn-primary:disabled {
+  background: #E5E7EB;
+  color: #9CA3AF;
+  border-color: #D1D5DB;
+}
+.btn-ghost {
+  background: var(--bg-card);
+  color: var(--ink-primary);
+  border: 1.5px solid var(--border-subtle);
+  border-bottom: 3px solid var(--border-tactile);
+  border-radius: 14px;
+}
+
+.code-scroll {
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
