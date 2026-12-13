@@ -25,7 +25,8 @@ const SHORTCUTS: [string, string][] = [
   ['R', 'Reset'],
 ];
 
-export default function Settings() {
+export default function Settings({ onOpenLab }: { onOpenLab: () => void }) {
+  const [advOpen, setAdvOpen] = useState(false);
   const soundOn = useLearnerStore((s) => s.profile.soundEnabled);
   const toggleSound = useLearnerStore((s) => s.toggleSound);
   const settings = useLearnerStore((s) => s.settings);
@@ -86,60 +87,6 @@ export default function Settings() {
           </span>
           <span className="font-semibold">{soundOn ? 'On' : 'Off'}</span>
         </button>
-      </Section>
-
-      <Section title="Gemini API key" desc="Optional. Lets AI Lab generate lessons directly. Stored only in this browser and never included in exports.">
-        <div className="grid gap-3">
-          <div className="flex gap-2">
-            <input
-              type={reveal ? 'text' : 'password'}
-              value={key}
-              onChange={(e) => setKey(e.target.value)}
-              placeholder="Paste your key"
-              autoComplete="off"
-              spellCheck={false}
-              className="min-w-0 flex-1 min-h-[48px] rounded-xl border-[1.5px] border-subtle bg-white px-3 code-font text-[14px] focus:border-cobalt outline-none"
-              aria-label="Gemini API key"
-            />
-            <GhostButton onClick={() => setReveal((r) => !r)} aria-label={reveal ? 'Hide key' : 'Show key'}>
-              {reveal ? 'Hide' : 'Show'}
-            </GhostButton>
-          </div>
-          <label className="grid gap-1.5">
-            <span className="text-sm font-bold">Model</span>
-            <input
-              value={model}
-              onChange={(e) => setModel(e.target.value)}
-              spellCheck={false}
-              className="min-h-[48px] rounded-xl border-[1.5px] border-subtle bg-white px-3 code-font text-[14px] focus:border-cobalt outline-none"
-            />
-            <span className="text-xs text-muted">
-              Default <span className="code-font">{DEFAULT_GEMINI_MODEL}</span> follows Google's newest Flash model.
-            </span>
-          </label>
-          <div className="flex gap-2">
-            <PrimaryButton
-              className="flex-1"
-              onClick={() => {
-                setSettings({ geminiKey: key.trim(), geminiModel: model.trim() || DEFAULT_GEMINI_MODEL });
-                say(true, key.trim() ? 'Key saved on this device.' : 'Settings saved.');
-              }}
-            >
-              Save
-            </PrimaryButton>
-            {settings.geminiKey && (
-              <GhostButton
-                onClick={() => {
-                  setKey('');
-                  setSettings({ geminiKey: '' });
-                  say(true, 'Key removed from this device.');
-                }}
-              >
-                Remove key
-              </GhostButton>
-            )}
-          </div>
-        </div>
       </Section>
 
       <Section title="Progress" desc="Move your mastery, finished lessons and AI Lab lessons to another device.">
@@ -243,6 +190,93 @@ export default function Settings() {
           ))}
         </dl>
       </Section>
+
+      <section className="tactile-card">
+        <button
+          onClick={() => setAdvOpen((o) => !o)}
+          aria-expanded={advOpen}
+          className="w-full min-h-[56px] px-4 sm:px-5 flex items-center gap-2 text-left"
+        >
+          <span className="flex-1">
+            <span className="block text-lg font-extrabold">Advanced</span>
+            <span className="block text-sm text-muted">AI Lab: make your own lessons with AI. Optional.</span>
+          </span>
+          <motion.span animate={{ rotate: advOpen ? 180 : 0 }} className="text-muted" aria-hidden>
+            ▾
+          </motion.span>
+        </button>
+        <AnimatePresence initial={false}>
+          {advOpen && (
+            <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
+              <div className="px-4 sm:px-5 pb-5 grid gap-5">
+                <div>
+                  <p className="text-[15px] text-ink/80 text-pretty">
+                    Type a topic and AI Lab writes a full lesson in the same card format as the built-in ones. It works for free by copying a prompt into any AI chat; a Gemini key is only needed if you want it done in one tap.
+                  </p>
+                  <PrimaryButton className="mt-3 w-full" onClick={onOpenLab}>
+                    Open AI Lab
+                  </PrimaryButton>
+                </div>
+                <div>
+                  <p className="font-bold">Gemini API key (optional)</p>
+                  <p className="text-sm text-muted mt-0.5 mb-3">Free from Google AI Studio. Stored only in this browser and never included in exports.</p>
+        <div className="grid gap-3">
+          <div className="flex gap-2">
+            <input
+              type={reveal ? 'text' : 'password'}
+              value={key}
+              onChange={(e) => setKey(e.target.value)}
+              placeholder="Paste your key"
+              autoComplete="off"
+              spellCheck={false}
+              className="min-w-0 flex-1 min-h-[48px] rounded-xl border-[1.5px] border-subtle bg-white px-3 code-font text-[14px] focus:border-cobalt outline-none"
+              aria-label="Gemini API key"
+            />
+            <GhostButton onClick={() => setReveal((r) => !r)} aria-label={reveal ? 'Hide key' : 'Show key'}>
+              {reveal ? 'Hide' : 'Show'}
+            </GhostButton>
+          </div>
+          <label className="grid gap-1.5">
+            <span className="text-sm font-bold">Model</span>
+            <input
+              value={model}
+              onChange={(e) => setModel(e.target.value)}
+              spellCheck={false}
+              className="min-h-[48px] rounded-xl border-[1.5px] border-subtle bg-white px-3 code-font text-[14px] focus:border-cobalt outline-none"
+            />
+            <span className="text-xs text-muted">
+              Default <span className="code-font">{DEFAULT_GEMINI_MODEL}</span> follows Google's newest Flash model.
+            </span>
+          </label>
+          <div className="flex gap-2">
+            <PrimaryButton
+              className="flex-1"
+              onClick={() => {
+                setSettings({ geminiKey: key.trim(), geminiModel: model.trim() || DEFAULT_GEMINI_MODEL });
+                say(true, key.trim() ? 'Key saved on this device.' : 'Settings saved.');
+              }}
+            >
+              Save
+            </PrimaryButton>
+            {settings.geminiKey && (
+              <GhostButton
+                onClick={() => {
+                  setKey('');
+                  setSettings({ geminiKey: '' });
+                  say(true, 'Key removed from this device.');
+                }}
+              >
+                Remove key
+              </GhostButton>
+            )}
+          </div>
+        </div>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </section>
 
       <Section title="Start over">
         <div className="grid sm:grid-cols-2 gap-2">

@@ -51,7 +51,7 @@ export default function App() {
       ) : tab === 'lab' ? (
         <AiLab onOpenLesson={open} onOpenSettings={() => goTab('settings')} />
       ) : tab === 'settings' ? (
-        <Settings />
+        <Settings onOpenLab={() => goTab('lab')} />
       ) : (
         <TrackMap onOpenLesson={open} />
       );

@@ -88,7 +88,7 @@ export default function Header({
         )}
         {tab && onTab && !lessonTitle && (
           <nav className="ml-auto flex items-center gap-0.5 sm:gap-1" aria-label="Main">
-            {TABS.map((t) => (
+            {TABS.filter((t) => t.id !== 'lab').map((t) => (
               <button
                 key={t.id}
                 onClick={() => {
