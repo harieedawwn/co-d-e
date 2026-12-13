@@ -1,6 +1,8 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useMemo, useRef, useState } from 'react';
 import { ASSETS } from '../../content/copy';
+import { DECO_ASSETS } from '../../i18n/copy';
+import { useT } from '../../i18n/useT';
 import { copyText } from '../../engine/clipboard';
 import { generateWithGemini } from '../../engine/geminiClient';
 import { extractJson, validateLesson } from '../../engine/lessonSchema';
@@ -14,11 +16,6 @@ import { Chip, GhostButton, PrimaryButton } from '../ui';
 type Mode = 'bridge' | 'gemini';
 type Status = { kind: 'idle' } | { kind: 'busy' } | { kind: 'ok'; lesson: Lesson } | { kind: 'error'; errors: string[] };
 
-const DIFFS: { id: LabDifficulty; label: string }[] = [
-  { id: 'beginner', label: 'Beginner' },
-  { id: 'intermediate', label: 'Intermediate' },
-  { id: 'advanced', label: 'Advanced' },
-];
 
 function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: { id: T; label: string }[]; onChange: (v: T) => void; label: string }) {
   return (
@@ -49,6 +46,10 @@ export default function AiLab({ onOpenLesson, onOpenSettings }: { onOpenLesson: 
   const remove = useLearnerStore((s) => s.removeCustomLesson);
   const settings = useLearnerStore((s) => s.settings);
 
+  const { locale, ui, app } = useT();
+  const aiTitle = ui.nav.aiLab;
+  const L = app.lab;
+  const DIFFS: { id: LabDifficulty; label: string }[] = (['beginner', 'intermediate', 'advanced'] as const).map((id) => ({ id, label: L.diffs[id] }));
   const [mode, setMode] = useState<Mode>('bridge');
   const [topic, setTopic] = useState('');
   const [diff, setDiff] = useState<LabDifficulty>('beginner');
@@ -59,7 +60,7 @@ export default function AiLab({ onOpenLesson, onOpenSettings }: { onOpenLesson: 
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
   const abortRef = useRef<AbortController | null>(null);
 
-  const prompt = useMemo(() => buildGeneratorPrompt(topic, diff, count), [topic, diff, count]);
+  const prompt = useMemo(() => buildGeneratorPrompt(topic, diff, count, locale), [topic, diff, count, locale]);
 
   const flash = (k: 'prompt' | 'errors') => {
     setCopied(k);
@@ -72,7 +73,7 @@ export default function AiLab({ onOpenLesson, onOpenSettings }: { onOpenLesson: 
       data = extractJson(raw);
     } catch (e) {
       playSound('incorrect');
-      setStatus({ kind: 'error', errors: [`Not valid JSON: ${(e as Error).message}`] });
+      setStatus({ kind: 'error', errors: [L.notJson((e as Error).message)] });
       return;
     }
     const r = validateLesson(data);
@@ -104,12 +105,12 @@ export default function AiLab({ onOpenLesson, onOpenSettings }: { onOpenLesson: 
   return (
     <div className="mx-auto max-w-3xl px-4 pt-3 pb-12">
       <button onClick={onOpenSettings} className="-ml-2 mb-2 min-h-[44px] px-2 rounded-lg text-sm font-semibold text-muted hover:text-ink">
-        ← Settings
+        {L.back}
       </button>
       <div className="flex items-center gap-4">
         <div className="min-w-0 flex-1">
-          <h1 className="text-[28px] sm:text-[34px] font-extrabold tracking-tight leading-tight">AI Lab</h1>
-          <p className="mt-1 text-muted text-pretty">Turn any topic into a hands-on lesson. Every lesson is checked before it is saved, so it plays like the built-in ones.</p>
+          <h1 className="text-[28px] sm:text-[34px] font-extrabold tracking-tight leading-tight">{aiTitle}</h1>
+          <p className="mt-1 text-muted text-pretty">{L.intro}</p>
         </div>
         <img src={ASSETS.uiAiLab} alt="" width={960} height={720} className="w-28 sm:w-44 aspect-[4/3] object-contain shrink-0" />
       </div>
@@ -123,28 +124,28 @@ export default function AiLab({ onOpenLesson, onOpenSettings }: { onOpenLesson: 
             setStatus({ kind: 'idle' });
           }}
           options={[
-            { id: 'bridge', label: 'Prompt Bridge · free' },
-            { id: 'gemini', label: 'Gemini · your key' },
+            { id: 'bridge', label: L.bridge },
+            { id: 'gemini', label: L.gemini },
           ]}
         />
 
         <label className="grid gap-1.5">
-          <span className="text-sm font-bold">Topic</span>
+          <span className="text-sm font-bold">{L.topic}</span>
           <input
             value={topic}
             onChange={(e) => setTopic(e.target.value)}
             maxLength={120}
-            placeholder="e.g. Python dictionaries, debouncing a button, stack vs heap"
+            placeholder={L.topicPh}
             className="min-h-[48px] rounded-xl border-[1.5px] border-subtle bg-white px-3 text-[16px] focus:border-cobalt outline-none"
           />
         </label>
         <div className="grid sm:grid-cols-[1fr_auto] gap-3 items-end">
           <div className="grid gap-1.5">
-            <span className="text-sm font-bold">Difficulty</span>
-            <Segmented label="difficulty" value={diff} onChange={setDiff} options={DIFFS} />
+            <span className="text-sm font-bold">{L.difficulty}</span>
+            <Segmented label="diff" value={diff} onChange={setDiff} options={DIFFS} />
           </div>
           <label className="grid gap-1.5">
-            <span className="text-sm font-bold">Cards: {count}</span>
+            <span className="text-sm font-bold">{L.cards(count)}</span>
             <input type="range" min={3} max={8} value={count} onChange={(e) => setCount(Number(e.target.value))} className="h-11 accent-[#2563EB] sm:w-40" />
           </label>
         </div>
@@ -154,7 +155,7 @@ export default function AiLab({ onOpenLesson, onOpenSettings }: { onOpenLesson: 
             <div className="grid gap-2">
               <div className="flex items-center gap-2">
                 <Chip tone="cobalt">1</Chip>
-                <span className="font-bold">Copy the generator prompt into any AI chat</span>
+                <span className="font-bold">{L.step1}</span>
               </div>
               <div className="flex gap-2">
                 <PrimaryButton
@@ -166,10 +167,10 @@ export default function AiLab({ onOpenLesson, onOpenSettings }: { onOpenLesson: 
                     } else setShowPrompt(true);
                   }}
                 >
-                  {copied === 'prompt' ? 'Copied ✓' : 'Copy prompt'}
+                  {copied === 'prompt' ? L.copied : L.copyPrompt}
                 </PrimaryButton>
                 <GhostButton onClick={() => setShowPrompt((v) => !v)} aria-expanded={showPrompt}>
-                  {showPrompt ? 'Hide' : 'Preview'}
+                  {showPrompt ? L.hide : L.preview}
                 </GhostButton>
               </div>
               <AnimatePresence initial={false}>
@@ -184,7 +185,7 @@ export default function AiLab({ onOpenLesson, onOpenSettings }: { onOpenLesson: 
             <div className="grid gap-2">
               <div className="flex items-center gap-2">
                 <Chip tone="cobalt">2</Chip>
-                <span className="font-bold">Paste the JSON reply here</span>
+                <span className="font-bold">{L.step2}</span>
               </div>
               <textarea
                 value={pasted}
@@ -194,34 +195,34 @@ export default function AiLab({ onOpenLesson, onOpenSettings }: { onOpenLesson: 
                 className="w-full h-40 rounded-xl border-[1.5px] border-subtle bg-white p-3 code-font text-[13px] focus:border-cobalt outline-none"
               />
               <PrimaryButton disabled={!pasted.trim()} onClick={() => accept(pasted)}>
-                Check & save lesson
+                {L.checkSave}
               </PrimaryButton>
             </div>
           </>
         ) : settings.geminiKey ? (
           <div className="grid gap-2">
             <p className="text-sm text-muted">
-              Uses your key and the model <span className="code-font text-ink">{settings.geminiModel}</span>. Calls go straight from this device to Google.
+              {L.usesKey} <span className="code-font text-ink">{settings.geminiModel}</span>. {L.direct}
             </p>
             {status.kind === 'busy' ? (
               <GhostButton onClick={() => abortRef.current?.abort()}>
                 <span className="inline-flex items-center gap-2">
                   <motion.span className="size-4 rounded-full border-2 border-cobalt border-t-transparent" animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 0.8, ease: 'linear' }} />
-                  Generating… tap to cancel
+                  {L.generating}
                 </span>
               </GhostButton>
             ) : (
               <PrimaryButton disabled={!topic.trim()} onClick={runGemini}>
-                Generate lesson
+                {L.generate}
               </PrimaryButton>
             )}
           </div>
         ) : (
           <div className="rounded-xl border-2 border-dashed border-tactile p-4">
-            <p className="font-bold">Add a Gemini API key first</p>
-            <p className="text-sm text-muted mt-0.5">It stays in this browser only. Prefer not to? The Prompt Bridge does the same thing for free.</p>
+            <p className="font-bold">{L.needKey}</p>
+            <p className="text-sm text-muted mt-0.5">{L.needKeyDesc}</p>
             <GhostButton className="mt-3" onClick={onOpenSettings}>
-              Add key in Settings → Advanced
+              {L.addKey}
             </GhostButton>
           </div>
         )}
@@ -230,31 +231,31 @@ export default function AiLab({ onOpenLesson, onOpenSettings }: { onOpenLesson: 
           <AnimatePresence mode="wait">
             {status.kind === 'error' && (
               <motion.div key="err" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="rounded-xl border-[1.5px] border-coral/40 bg-red-50/70 p-4">
-                <p className="font-bold text-red-800">That lesson did not pass the check.</p>
+                <p className="font-bold text-red-800">{L.failed}</p>
                 <ul className="mt-2 grid gap-1 code-font text-[12.5px] text-red-900/90 max-h-48 overflow-auto [overflow-wrap:anywhere]">
                   {status.errors.map((e, i) => (
                     <li key={i}>• {e}</li>
                   ))}
                 </ul>
-                <p className="mt-2 text-sm text-ink/80">Send the error report back to the AI and ask it to fix only these points.</p>
+                <p className="mt-2 text-sm text-ink/80">{L.failedHelp}</p>
                 <GhostButton
                   className="mt-3"
                   onClick={async () => {
-                    if (await copyText(`Your JSON failed validation. Fix only these points and return the full corrected JSON:\n${status.errors.join('\n')}`)) flash('errors');
+                    if (await copyText(`${L.errorReport}\n${status.errors.join('\n')}`)) flash('errors');
                   }}
                 >
-                  {copied === 'errors' ? 'Copied ✓' : 'Copy error report'}
+                  {copied === 'errors' ? L.copied : L.copyErrors}
                 </GhostButton>
               </motion.div>
             )}
             {status.kind === 'ok' && (
               <motion.div key="ok" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="rounded-xl border-[1.5px] border-emerald/60 bg-emerald-50 p-4">
-                <p className="font-bold text-emerald-800">Saved: {status.lesson.title}</p>
+                <p className="font-bold text-emerald-800">{L.saved(status.lesson.title)}</p>
                 <p className="text-sm text-ink/80 mt-0.5">
-                  {status.lesson.cards.length} cards · {[...new Set(status.lesson.cards.map((c) => c.type))].join(', ')}
+                  {L.cardsCount(status.lesson.cards.length)} · {[...new Set(status.lesson.cards.map((c) => c.type))].join(', ')}
                 </p>
                 <PrimaryButton className="mt-3 w-full sm:w-auto" onClick={() => onOpenLesson(status.lesson.id)}>
-                  Start lesson
+                  {L.start}
                 </PrimaryButton>
               </motion.div>
             )}
@@ -263,9 +264,12 @@ export default function AiLab({ onOpenLesson, onOpenSettings }: { onOpenLesson: 
       </section>
 
       <section className="mt-8">
-        <h2 className="text-lg font-extrabold">My lessons</h2>
+        <h2 className="text-lg font-extrabold">{L.mine}</h2>
         {custom.length === 0 ? (
-          <p className="mt-2 text-sm text-muted">Lessons you create appear here and stay on this device.</p>
+          <div className="mt-3 flex items-center gap-3 rounded-2xl border-2 border-dashed border-tactile p-4">
+            <img src={DECO_ASSETS.rubberDuck} alt="" width={960} height={720} loading="lazy" className="w-20 aspect-[4/3] object-contain shrink-0" />
+            <p className="text-sm text-muted">{L.empty}</p>
+          </div>
         ) : (
           <ul className="mt-3 grid gap-2">
             {custom.map((l) => (
@@ -276,15 +280,15 @@ export default function AiLab({ onOpenLesson, onOpenSettings }: { onOpenLesson: 
                     {l.title}
                   </span>
                   <span className="block text-[13px] text-muted truncate">
-                    {l.cards.length} cards · {l.subtitle}
+                    {L.cardsCount(l.cards.length)} · {l.subtitle}
                   </span>
                 </button>
                 <button
                   onClick={() => {
-                    if (confirm(`Delete "${l.title}"?`)) remove(l.id);
+                    if (confirm(L.del(l.title))) remove(l.id);
                   }}
                   className="size-11 grid place-items-center rounded-xl text-muted hover:text-coral hover:bg-red-50"
-                  aria-label={`Delete ${l.title}`}
+                  aria-label={L.delLabel(l.title)}
                 >
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
                     <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />

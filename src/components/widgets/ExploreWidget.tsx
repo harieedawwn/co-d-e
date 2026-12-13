@@ -4,10 +4,12 @@ import type { ExploreCard } from '../../types/lesson';
 import { layoutSpring, tapSpring } from '../../engine/motionTokens';
 import { playSound } from '../../engine/soundEngine';
 import CodeBlock from '../CodeBlock';
+import { useT } from '../../i18n/useT';
 import { Chip, TONE_BG } from '../ui';
 import type { WidgetProps } from './types';
 
 export default function ExploreWidget({ card, onReady }: WidgetProps<ExploreCard>) {
+  const { app } = useT();
   const [sel, setSel] = useState(0);
   const opt = card.options[sel];
   const code = card.codeTemplate.replace('{{VALUE}}', String(opt.value));
@@ -38,7 +40,7 @@ export default function ExploreWidget({ card, onReady }: WidgetProps<ExploreCard
 
       <div>
         <div className="text-xs font-bold uppercase tracking-[0.12em] text-muted mb-2">
-          Set <span className="code-font normal-case tracking-normal text-ink">{card.variableName}</span>
+          {app.widget.set} <span className="code-font normal-case tracking-normal text-ink">{card.variableName}</span>
         </div>
         {card.controlKind === 'slider' ? (
           <input

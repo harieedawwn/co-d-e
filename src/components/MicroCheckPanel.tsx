@@ -4,6 +4,7 @@ import type { MicroCheck } from '../types/lesson';
 import { tapSpring } from '../engine/motionTokens';
 import { playSound } from '../engine/soundEngine';
 import { PrimaryButton } from './ui';
+import { useT } from '../i18n/useT';
 
 /** Inline code spans in data use backticks. */
 function Rich({ text }: { text: string }) {
@@ -24,12 +25,13 @@ function Rich({ text }: { text: string }) {
 export { Rich };
 
 export default function MicroCheckPanel({ check, onDone }: { check: MicroCheck; onDone: () => void }) {
+  const { ui, app } = useT();
   const [wrong, setWrong] = useState<number[]>([]);
   const [right, setRight] = useState(false);
 
   return (
     <div className="rounded-2xl border-[1.5px] border-amber/60 border-b-[3px] bg-amber-50/70 p-4">
-      <div className="text-xs font-extrabold uppercase tracking-[0.14em] text-amber-700">Smaller step{check.highlightLine ? ` · line ${check.highlightLine}` : ''}</div>
+      <div className="text-xs font-extrabold uppercase tracking-[0.14em] text-amber-700">{app.lesson.smallerStep}{check.highlightLine ? ` · ${app.lesson.line(check.highlightLine)}` : ''}</div>
       <p className="mt-1.5 font-semibold leading-snug">
         <Rich text={check.prompt} />
       </p>
@@ -69,7 +71,7 @@ export default function MicroCheckPanel({ check, onDone }: { check: MicroCheck; 
             <Rich text={check.explanation} />
           </p>
           <PrimaryButton className="mt-3 w-full" onClick={onDone} data-key="continue">
-            Back to the full question
+            {ui.buttons.backToQuestion}
           </PrimaryButton>
         </motion.div>
       )}

@@ -1,7 +1,8 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import type { DebugCard } from '../../types/lesson';
-import { COPY } from '../../content/copy';
+import { useT } from '../../i18n/useT';
+import { DECO_ASSETS } from '../../i18n/copy';
 import { staggerContainer, staggerItem, tapSpring } from '../../engine/motionTokens';
 import { playSound } from '../../engine/soundEngine';
 import CodeBlock from '../CodeBlock';
@@ -14,6 +15,7 @@ const fixToCode = (fix: string) => fix.replace(/\s*\([^()]*\)\s*$/, '');
 type Phase = 'line' | 'fix' | 'done';
 
 export default function DebugWidget({ card, onAttempt, solved, assist }: WidgetProps<DebugCard>) {
+  const { ui, app } = useT();
   const [phase, setPhase] = useState<Phase>('line');
   const [pickedLine, setPickedLine] = useState<number | null>(null);
   const [missLine, setMissLine] = useState<number | null>(null);
@@ -61,9 +63,12 @@ export default function DebugWidget({ card, onAttempt, solved, assist }: WidgetP
 
   return (
     <div className="grid gap-4">
-      <p className="text-sm font-semibold text-muted">
-        {phase === 'line' ? 'Step 1 · Tap the line that causes the bug.' : phase === 'fix' ? 'Step 2 · Pick the fix, then Run.' : 'Fixed and verified.'}
-      </p>
+      <div className="flex items-center gap-3">
+        <img src={DECO_ASSETS.rubberDuck} alt="" width={960} height={720} className="w-14 aspect-[4/3] object-contain shrink-0" />
+        <p className="text-sm font-semibold text-muted">
+          {phase === 'line' ? app.widget.debugStep1 : phase === 'fix' ? app.widget.debugStep2 : app.widget.debugDone}
+        </p>
+      </div>
       <CodeBlock
         lines={lines}
         onLineClick={phase === 'line' && !solved ? pickLine : undefined}
@@ -81,15 +86,15 @@ export default function DebugWidget({ card, onAttempt, solved, assist }: WidgetP
       <AnimatePresence>
         {missLine !== null && phase === 'line' && (
           <motion.p initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="text-sm text-muted">
-            Line {missLine} does what it says. Look for the line whose result does not match the goal.
+            {app.widget.debugMiss(missLine)}
           </motion.p>
         )}
       </AnimatePresence>
 
       <AnimatePresence>
         {phase !== 'line' && (
-          <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} className="overflow-hidden">
-            <motion.div variants={staggerContainer} initial="initial" animate="animate" className="grid gap-2" role="radiogroup" aria-label="Pick a fix">
+          <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}>
+            <motion.div variants={staggerContainer} initial="initial" animate="animate" className="grid gap-2" role="radiogroup" aria-label={app.widget.pickFix}>
               {card.fixOptions.map((f, i) => {
                 const bad = badFixes.includes(i);
                 const right = phase === 'done' && i === card.correctFixIndex;
@@ -121,16 +126,16 @@ export default function DebugWidget({ card, onAttempt, solved, assist }: WidgetP
       </AnimatePresence>
 
       <div className="rounded-xl bg-code px-4 py-3 code-font text-sm" aria-live="polite">
-        <span className="text-slate-400">{ran === 'fixed' ? 'Output after fix' : 'Current output'}</span>
+        <span className="text-slate-400">{ran === 'fixed' ? app.widget.outputFixed : app.widget.outputNow}</span>
         <motion.div key={ran + badFixes.length} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-1 flex items-center gap-2">
           <span className={ran === 'fixed' ? 'text-emerald-300' : 'text-red-300'}>&gt; {ran === 'fixed' ? card.fixedOutput : card.buggyOutput}</span>
-          {ran === 'wrong' && <span className="text-slate-400 text-xs">· that fix did not change the result</span>}
+          {ran === 'wrong' && <span className="text-slate-400 text-xs">· {app.widget.fixNoChange}</span>}
         </motion.div>
       </div>
 
       {phase === 'fix' && (
         <PrimaryButton disabled={fix === null} onClick={run} data-key="enter">
-          ▶ {COPY.buttons.run}
+          ▶ {ui.buttons.run}
         </PrimaryButton>
       )}
     </div>

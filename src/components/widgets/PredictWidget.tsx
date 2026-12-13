@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import type { PredictCard } from '../../types/lesson';
-import { COPY } from '../../content/copy';
+import { useT } from '../../i18n/useT';
 import { tapSpring } from '../../engine/motionTokens';
 import { playSound } from '../../engine/soundEngine';
 import CodeBlock from '../CodeBlock';
@@ -9,6 +9,7 @@ import { GhostButton, PrimaryButton } from '../ui';
 import type { WidgetProps } from './types';
 
 export default function PredictWidget({ card, onAttempt, solved, assist }: WidgetProps<PredictCard>) {
+  const { ui, app } = useT();
   const [choice, setChoice] = useState<number | null>(null);
   const [wrong, setWrong] = useState<number[]>([]);
   const [step, setStep] = useState<number | null>(null);
@@ -55,9 +56,9 @@ export default function PredictWidget({ card, onAttempt, solved, assist }: Widge
           >
             <div className="tactile-card p-4">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-[0.12em] text-muted">Watch variables</span>
+                <span className="text-xs font-bold uppercase tracking-[0.12em] text-muted">{app.widget.watch}</span>
                 <span className="text-xs font-semibold text-muted tabular-nums">
-                  Step {step! + 1}/{trace.length} · line {cur.line}
+                  {app.widget.step(step! + 1, trace.length, cur.line)}
                 </span>
               </div>
               <dl className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(110px,1fr))] gap-2">
@@ -88,7 +89,7 @@ export default function PredictWidget({ card, onAttempt, solved, assist }: Widge
         )}
       </AnimatePresence>
 
-      <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Your prediction">
+      <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={app.widget.prediction}>
         {card.choices.map((c, i) => {
           const isWrong = wrong.includes(i);
           const isRight = solved && i === card.correctIndex;
@@ -126,12 +127,12 @@ export default function PredictWidget({ card, onAttempt, solved, assist }: Widge
       <div className="flex gap-2">
         {canStep && (
           <GhostButton className="flex-1" onClick={atEnd ? () => setStep(null) : stepNext} data-key="space">
-            {step === null ? COPY.buttons.stepThrough : atEnd ? COPY.buttons.reset : 'Next step'}
+            {step === null ? ui.buttons.stepThrough : atEnd ? ui.buttons.reset : app.widget.nextStep}
           </GhostButton>
         )}
         {!solved && (
           <PrimaryButton className="flex-1" disabled={choice === null} onClick={check} data-key="enter">
-            {COPY.buttons.check}
+            {ui.buttons.check}
           </PrimaryButton>
         )}
       </div>

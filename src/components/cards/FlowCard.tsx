@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import type { FlowCard as FlowCardData } from '../../types/lesson';
-import { COPY } from '../../content/copy';
+import { useT } from '../../i18n/useT';
 import { playSound } from '../../engine/soundEngine';
 import { GhostButton, PrimaryButton } from '../ui';
 import type { WidgetProps } from '../widgets/types';
@@ -9,6 +9,7 @@ import ChoiceList from './ChoiceList';
 import FlowDiagram from './FlowDiagram';
 
 export default function FlowCard({ card, onAttempt, onReady, solved, assist }: WidgetProps<FlowCardData>) {
+  const { ui, app } = useT();
   const [run, setRun] = useState(0);
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<null | { stoppedAt?: string }>(null);
@@ -100,17 +101,17 @@ export default function FlowCard({ card, onAttempt, onReady, solved, assist }: W
               className={`text-[15px] font-semibold ${stopped ? 'text-red-700' : 'text-emerald-700'}`}
             >
               {stopped
-                ? `The packet never reached ${nodeLabel(stopped.to)}: the wire from ${nodeLabel(stopped.from)} is cut.`
+                ? app.widget.flowStopped(nodeLabel(stopped.to), nodeLabel(stopped.from))
                 : card.edges.some((e) => e.reversed) && !solved
-                  ? 'The signal arrives, but it pushes the wrong way along the red wire.'
-                  : `Delivered: ${[card.edges[0] ? nodeLabel(card.edges[0].from) : '', ...card.edges.map((e) => nodeLabel(e.to))].join(' → ')}`}
+                  ? app.widget.flowReversed
+                  : `${app.widget.flowDelivered} ${[card.edges[0] ? nodeLabel(card.edges[0].from) : '', ...card.edges.map((e) => nodeLabel(e.to))].join(' → ')}`}
             </motion.p>
           )}
         </AnimatePresence>
       </div>
 
       {card.question && <p className="font-bold text-[16px]">{card.question}</p>}
-      {card.mode === 'fix_wire' && !solved && <p className="text-sm font-semibold text-muted">Tap the wire that needs fixing, then Check.</p>}
+      {card.mode === 'fix_wire' && !solved && <p className="text-sm font-semibold text-muted">{app.widget.fixWire}</p>}
 
       {card.mode === 'predict_break' && card.choices && (
         <ChoiceList choices={card.choices} picked={picked} wrong={wrong} correctIndex={card.correctIndex} solved={solved} onPick={setPicked} />
@@ -118,11 +119,11 @@ export default function FlowCard({ card, onAttempt, onReady, solved, assist }: W
 
       <div className="flex gap-2">
         <GhostButton className="flex-1" onClick={play} disabled={running} data-key="space">
-          ▶ {COPY.buttons.run}
+          ▶ {ui.buttons.run}
         </GhostButton>
         {graded && !solved && (
           <PrimaryButton className="flex-1" disabled={card.mode === 'fix_wire' ? !edgeSel : picked === null} onClick={check} data-key="enter">
-            {COPY.buttons.check}
+            {ui.buttons.check}
           </PrimaryButton>
         )}
       </div>

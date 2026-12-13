@@ -1,6 +1,7 @@
 import schemaSource from '../types/lesson.ts?raw';
 import { ASSETS } from '../content/copy';
 import { ALL_TRACKS } from '../content/tracks';
+import type { Locale } from '../i18n/types';
 
 export type LabDifficulty = 'beginner' | 'intermediate' | 'advanced';
 
@@ -29,12 +30,17 @@ function examples(): string {
     .join(',\n');
 }
 
-export function buildGeneratorPrompt(topic: string, difficulty: LabDifficulty, cardCount = 5): string {
+export function buildGeneratorPrompt(topic: string, difficulty: LabDifficulty, cardCount = 5, locale: Locale = 'en'): string {
   const assets = Object.values(ASSETS).join(', ');
+  const language =
+    locale === 'vi'
+      ? `LANGUAGE: Write every learner-facing text (title, subtitle, headline, body, mentalModelNote, takeaway, correctFeedback, question, choices, statusLabel, note, microCheck prompt/options/explanation, flow node sublabels) in natural, friendly Vietnamese with full diacritics. Keep standard programming terms that Vietnamese developers use in English (variable, loop, state, debug...). Keep code, identifiers, JSON keys, enum values (type, tag, difficulty, mode, kind, statusTone, highlight) and skillId in English exactly as specified.`
+      : 'LANGUAGE: Write all learner-facing text in clear, plain English.';
   return `You are writing one interactive lesson for "Cođe", a learn-to-code app in English with hands-on cards.
 
 TOPIC: ${topic.trim() || 'Python variables'}
 LEVEL: ${difficulty}. ${DIFF_HINT[difficulty]}
+${language}
 
 Return ONLY one JSON object (no markdown fences, no commentary) shaped like the TypeScript type \`Lesson\` below, with ${cardCount} cards.
 Omit "id" and "trackId" at lesson level; the app fills them. Every card still needs a short unique "id".

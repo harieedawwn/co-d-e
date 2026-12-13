@@ -2,7 +2,7 @@ import { motion } from 'motion/react';
 import { ASSETS } from '../../content/copy';
 import { layoutSpring, staggerContainer, staggerItem } from '../../engine/motionTokens';
 import { useLearnerStore } from '../../store/useLearnerStore';
-import { prettySkill } from '../../engine/skills';
+import { skillName, useT } from '../../i18n/useT';
 import type { Lesson } from '../../types/lesson';
 import { GhostButton, PrimaryButton } from '../ui';
 import type { LessonStats } from './LessonShell';
@@ -22,19 +22,20 @@ export default function LessonComplete({
   onMap: () => void;
 }) {
   const mastery = useLearnerStore((s) => s.mastery);
+  const { locale, app } = useT();
   const accuracy = stats.graded ? Math.round((stats.firstTryCorrect / stats.graded) * 100) : 100;
 
   return (
     <div className="mx-auto max-w-xl px-4 pt-6 pb-12 text-center">
       <img src={ASSETS.uiLessonComplete} alt="" width={960} height={720} className="mx-auto w-full max-w-sm aspect-[4/3] object-contain" />
-      <p className="mt-2 text-xs font-extrabold uppercase tracking-[0.14em] text-emerald-600">Lesson complete</p>
+      <p className="mt-2 text-xs font-extrabold uppercase tracking-[0.14em] text-emerald-600">{app.complete.label}</p>
       <h1 className="mt-1 text-[28px] font-extrabold tracking-tight leading-tight text-balance">{lesson.title}</h1>
 
       <motion.dl variants={staggerContainer} initial="initial" animate="animate" className="mt-6 grid grid-cols-3 gap-2">
         {[
-          ['Cards', String(stats.cardsSeen)],
-          ['First try', `${stats.firstTryCorrect}/${stats.graded}`],
-          ['Accuracy', `${accuracy}%`],
+          [app.complete.cards, String(stats.cardsSeen)],
+          [app.complete.firstTry, `${stats.firstTryCorrect}/${stats.graded}`],
+          [app.complete.accuracy, `${accuracy}%`],
         ].map(([k, v]) => (
           <motion.div key={k} variants={staggerItem} className="tactile-card py-3">
             <dd className="text-2xl font-extrabold tabular-nums">{v}</dd>
@@ -45,14 +46,14 @@ export default function LessonComplete({
 
       {stats.skills.length > 0 && (
         <div className="mt-5 tactile-card p-4 text-left">
-          <div className="text-xs font-bold uppercase tracking-[0.12em] text-muted">Skill mastery</div>
+          <div className="text-xs font-bold uppercase tracking-[0.12em] text-muted">{app.complete.mastery}</div>
           <ul className="mt-3 grid gap-3">
             {stats.skills.map((id) => {
               const m = mastery[id]?.masteryScore ?? 0.5;
               return (
                 <li key={id}>
                   <div className="flex justify-between text-sm font-semibold">
-                    <span>{prettySkill(id)}</span>
+                    <span>{skillName(id, locale)}</span>
                     <span className="tabular-nums text-muted">{Math.round(m * 100)}%</span>
                   </div>
                   <div className="mt-1.5 h-2.5 rounded-full bg-subtle overflow-hidden">
@@ -73,9 +74,9 @@ export default function LessonComplete({
 
       <div className="mt-6 grid gap-2">
         {nextLesson && (
-          <PrimaryButton onClick={() => onNext(nextLesson.id)}>Next: {nextLesson.title}</PrimaryButton>
+          <PrimaryButton onClick={() => onNext(nextLesson.id)}>{app.complete.next(nextLesson.title)}</PrimaryButton>
         )}
-        <GhostButton onClick={onMap}>Back to tracks</GhostButton>
+        <GhostButton onClick={onMap}>{app.complete.back}</GhostButton>
       </div>
     </div>
   );

@@ -1,7 +1,9 @@
 import { motion } from 'motion/react';
-import { ALL_TRACKS } from '../../content/tracks';
 import { layoutSpring, staggerContainer, staggerItem, tapSpring } from '../../engine/motionTokens';
-import { prettySkill, skillCatalog, skillStatus, STATUS_LABEL, type SkillStatus } from '../../engine/skills';
+import { skillCatalog, skillStatus, type SkillStatus } from '../../engine/skills';
+import { DECO_ASSETS } from '../../i18n/copy';
+import { skillName, useT } from '../../i18n/useT';
+import { useTracks } from '../../i18n/useTracks';
 import { playSound } from '../../engine/soundEngine';
 import { useLearnerStore } from '../../store/useLearnerStore';
 
@@ -14,8 +16,11 @@ const STATUS_STYLE: Record<SkillStatus, { dot: string; bar: string; text: string
 
 export default function MasteryMap({ onOpenLesson }: { onOpenLesson: (id: string) => void }) {
   const mastery = useLearnerStore((s) => s.mastery);
-  const custom = useLearnerStore((s) => s.customLessons);
-  const groups = skillCatalog(ALL_TRACKS, custom);
+  const { tracks, custom } = useTracks();
+  const { locale, ui, app } = useT();
+  const STATUS_LABEL: Record<SkillStatus, string> = { solid: ui.status.solid, growing: ui.status.gettingThere, review: ui.status.needsReview, new: ui.status.notStarted };
+  const name = (id: string) => skillName(id, locale);
+  const groups = skillCatalog(tracks, custom, (t) => app.masteryPage.trackGroup(t.number, t.title), app.masteryPage.aiGroup);
   const all = groups.flatMap((g) => g.skills);
   const counts = all.reduce<Record<SkillStatus, number>>(
     (acc, s) => {
@@ -28,8 +33,13 @@ export default function MasteryMap({ onOpenLesson }: { onOpenLesson: (id: string
 
   return (
     <div className="mx-auto max-w-3xl px-4 pt-6 pb-12">
-      <h1 className="text-[28px] sm:text-[34px] font-extrabold tracking-tight leading-tight">Skill mastery</h1>
-      <p className="mt-1 text-muted text-pretty">No streaks to protect. Each skill grows when you get a card right on the first try, and shows when it is worth a second look.</p>
+      <div className="flex items-center gap-4">
+        <div className="min-w-0 flex-1">
+          <h1 className="text-[28px] sm:text-[34px] font-extrabold tracking-tight leading-tight">{app.masteryPage.title}</h1>
+          <p className="mt-1 text-muted text-pretty">{app.masteryPage.intro}</p>
+        </div>
+        <img src={DECO_ASSETS.compassMap} alt="" width={960} height={720} className="w-24 sm:w-36 aspect-[4/3] object-contain shrink-0" />
+      </div>
 
       <motion.dl variants={staggerContainer} initial="initial" animate="animate" className="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-2">
         {(['solid', 'growing', 'review', 'new'] as SkillStatus[]).map((k) => (
@@ -45,7 +55,7 @@ export default function MasteryMap({ onOpenLesson }: { onOpenLesson: (id: string
 
       {toReview.length > 0 && (
         <div className="mt-5 rounded-2xl border-[1.5px] border-amber/60 border-b-[3px] bg-amber-50/70 p-4">
-          <p className="font-bold">Worth a second look</p>
+          <p className="font-bold">{app.masteryPage.review}</p>
           <div className="mt-2 flex flex-wrap gap-2">
             {toReview.map((s) => (
               <motion.button
@@ -58,7 +68,7 @@ export default function MasteryMap({ onOpenLesson }: { onOpenLesson: (id: string
                 }}
                 className="min-h-[44px] rounded-xl bg-white border border-amber/50 px-3 text-sm font-semibold"
               >
-                Practise {prettySkill(s.skillId)} →
+                {app.masteryPage.practise(name(s.skillId))}
               </motion.button>
             ))}
           </div>
@@ -82,10 +92,10 @@ export default function MasteryMap({ onOpenLesson }: { onOpenLesson: (id: string
                         onOpenLesson(s.lessonId);
                       }}
                       className="w-full tactile-card px-4 py-3 text-left grid gap-2 hover:border-cobalt/40 transition-colors"
-                      aria-label={`${prettySkill(s.skillId)}: ${STATUS_LABEL[st]}. Open practice lesson.`}
+                      aria-label={`${name(s.skillId)}: ${STATUS_LABEL[st]}. ${app.masteryPage.open}`}
                     >
                       <span className="flex items-center gap-2">
-                        <span className="font-bold flex-1 min-w-0 truncate">{prettySkill(s.skillId)}</span>
+                        <span className="font-bold flex-1 min-w-0 truncate">{name(s.skillId)}</span>
                         <span className={`text-xs font-bold ${STATUS_STYLE[st].text}`}>{STATUS_LABEL[st]}</span>
                         <span className="text-xs font-semibold text-muted tabular-nums w-10 text-right">{m ? `${Math.round(score * 100)}%` : '—'}</span>
                       </span>
@@ -100,7 +110,7 @@ export default function MasteryMap({ onOpenLesson }: { onOpenLesson: (id: string
                       </span>
                       {m && (
                         <span className="text-[12px] text-muted">
-                          {m.correctFirstTry}/{m.totalAttempts} first-try · avg {(m.avgResponseMs / 1000).toFixed(1)}s
+                          {app.masteryPage.stats(m.correctFirstTry, m.totalAttempts, (m.avgResponseMs / 1000).toFixed(1))}
                         </span>
                       )}
                     </button>

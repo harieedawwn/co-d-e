@@ -75,3 +75,10 @@ button:disabled {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Illustrations sit on a warm near-white matte (~#F9F9F4). Lifting it to white and multiplying
+   lets paper (#FAF9F6) and white cards show through, so no light rectangle edges remain. */
+img[src*="assets/"] {
+  mix-blend-mode: multiply;
+  filter: brightness(1.025);
+}

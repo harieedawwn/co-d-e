@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useId, useState } from 'react';
 import type { MemoryCard as MemoryCardData, MemorySlot } from '../../types/lesson';
-import { COPY } from '../../content/copy';
+import { useT } from '../../i18n/useT';
 import { layoutSpring } from '../../engine/motionTokens';
 import { playSound } from '../../engine/soundEngine';
 import CodeBlock from '../CodeBlock';
@@ -29,6 +29,7 @@ function normalise(slots: MemorySlot[]): MemorySlot[] {
 const rowY = (i: number) => i * (ROW + GAP) + ROW / 2;
 
 export default function MemoryCard({ card, onAttempt, onReady, solved, assist }: WidgetProps<MemoryCardData>) {
+  const { ui, app } = useT();
   const uid = useId().replace(/:/g, '');
   const [mutated, setMutated] = useState(false);
   const [picked, setPicked] = useState<number | null>(null);
@@ -77,8 +78,8 @@ export default function MemoryCard({ card, onAttempt, onReady, solved, assist }:
 
       <div>
         <div className="flex items-baseline justify-between mb-2">
-          <span className="text-xs font-bold uppercase tracking-[0.12em] text-muted">RAM</span>
-          <span className="text-xs font-semibold text-muted">{mutated ? 'after the last line' : 'before the last line'}</span>
+          <span className="text-xs font-bold uppercase tracking-[0.12em] text-muted">{app.widget.ram}</span>
+          <span className="text-xs font-semibold text-muted">{mutated ? app.widget.ramAfter : app.widget.ramBefore}</span>
         </div>
         <div className="relative" style={{ height, paddingRight: GUTTER }}>
           <ol className="grid" style={{ gap: GAP }}>
@@ -162,12 +163,12 @@ export default function MemoryCard({ card, onAttempt, onReady, solved, assist }:
       <div className="flex gap-2">
         {canRun && (
           <GhostButton className="flex-1" onClick={run} data-key="space">
-            {mutated ? `↺ ${COPY.buttons.reset}` : `▶ ${COPY.buttons.run}`}
+            {mutated ? `↺ ${ui.buttons.reset}` : `▶ ${ui.buttons.run}`}
           </GhostButton>
         )}
         {graded && !solved && (
           <PrimaryButton className="flex-1" disabled={picked === null} onClick={check} data-key="enter">
-            {COPY.buttons.check}
+            {ui.buttons.check}
           </PrimaryButton>
         )}
       </div>

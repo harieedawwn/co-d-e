@@ -4,15 +4,18 @@ import { ASSETS, COPY } from '../../content/copy';
 import { cardVariants, staggerContainer, staggerItem, tapSpring } from '../../engine/motionTokens';
 import { playSound } from '../../engine/soundEngine';
 import { useLearnerStore } from '../../store/useLearnerStore';
+import { useT } from '../../i18n/useT';
 import type { LearnerLevel, LearningStyle } from '../../types/lesson';
 import CodeBlock from '../CodeBlock';
 import { PrimaryButton, GhostButton } from '../ui';
 
-const O = COPY.onboarding;
+const DATA = COPY.onboarding; // snippet / choices / answer are language-neutral
 const LEVELS: LearnerLevel[] = ['brand_new', 'dabbled', 'getting_there', 'builder'];
 
 export default function Onboarding() {
   const complete = useLearnerStore((s) => s.completeCalibration);
+  const { ui } = useT();
+  const O = ui.onboarding;
   const [step, setStep] = useState(0);
   const [level, setLevel] = useState<LearnerLevel | null>(null);
   const [guess, setGuess] = useState<number | null>(null);
@@ -27,14 +30,14 @@ export default function Onboarding() {
   /** Step 2 nudges the self-reported level: skip → square one, wrong → at most "dabbled". */
   const finishStep2 = (skipped: boolean) => {
     if (skipped) setLevel('brand_new');
-    else if (guess !== O.step2.correctIndex && level && LEVELS.indexOf(level) > 1) setLevel('dabbled');
+    else if (guess !== DATA.step2.correctIndex && level && LEVELS.indexOf(level) > 1) setLevel('dabbled');
     go(3);
   };
 
   return (
     <div className="mx-auto max-w-xl px-4 pt-6 pb-10">
       {step > 0 && (
-        <div className="mb-6 flex items-center gap-3" aria-label={`Step ${step} of 3`}>
+        <div className="mb-6 flex items-center gap-3" aria-label={`${step}/3`}>
           {[1, 2, 3].map((i) => (
             <div key={i} className="h-1.5 flex-1 rounded-full bg-subtle overflow-hidden">
               <motion.div
@@ -96,7 +99,7 @@ export default function Onboarding() {
                 })}
               </motion.ul>
               <PrimaryButton className="mt-6 w-full" disabled={!level} onClick={() => go(2)}>
-                {COPY.buttons.continue}
+                {ui.buttons.continue}
               </PrimaryButton>
             </div>
           )}
@@ -104,11 +107,11 @@ export default function Onboarding() {
           {step === 2 && (
             <div>
               <p className="text-lg font-semibold leading-snug text-pretty">{O.step2.prompt}</p>
-              <CodeBlock code={O.step2.snippet} className="mt-4" />
+              <CodeBlock code={DATA.step2.snippet} className="mt-4" />
               <div className="mt-4 grid grid-cols-4 gap-2">
-                {O.step2.choices.map((c, i) => {
+                {DATA.step2.choices.map((c, i) => {
                   const picked = guess === i;
-                  const tone = checked && picked ? (i === O.step2.correctIndex ? 'right' : 'wrong') : checked && i === O.step2.correctIndex ? 'right' : '';
+                  const tone = checked && picked ? (i === DATA.step2.correctIndex ? 'right' : 'wrong') : checked && i === DATA.step2.correctIndex ? 'right' : '';
                   return (
                     <motion.button
                       key={c}
@@ -129,7 +132,7 @@ export default function Onboarding() {
               <AnimatePresence>
                 {checked && (
                   <motion.p initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="mt-4 text-[15px] font-semibold">
-                    {guess === O.step2.correctIndex ? COPY.feedback.correct[1] : COPY.feedback.incorrect[0]}
+                    {guess === DATA.step2.correctIndex ? ui.feedback.correct[1] : ui.feedback.incorrect[0]}
                   </motion.p>
                 )}
               </AnimatePresence>
@@ -137,12 +140,12 @@ export default function Onboarding() {
               <div className="mt-5 flex gap-3">
                 {!checked && (
                   <GhostButton className="flex-1" onClick={() => finishStep2(true)}>
-                    {COPY.buttons.skip}
+                    {ui.buttons.skipThis}
                   </GhostButton>
                 )}
                 {checked ? (
                   <PrimaryButton className="flex-1" onClick={() => finishStep2(false)}>
-                    {COPY.buttons.continue}
+                    {ui.buttons.continue}
                   </PrimaryButton>
                 ) : (
                   <PrimaryButton
@@ -150,10 +153,10 @@ export default function Onboarding() {
                     disabled={guess === null}
                     onClick={() => {
                       setChecked(true);
-                      playSound(guess === O.step2.correctIndex ? 'correct' : 'incorrect');
+                      playSound(guess === DATA.step2.correctIndex ? 'correct' : 'incorrect');
                     }}
                   >
-                    {COPY.buttons.check}
+                    {ui.buttons.check}
                   </PrimaryButton>
                 )}
               </div>
@@ -194,7 +197,7 @@ export default function Onboarding() {
                   complete(level ?? 'brand_new', style!);
                 }}
               >
-                {COPY.buttons.continue}
+                {ui.buttons.continue}
               </PrimaryButton>
             </div>
           )}

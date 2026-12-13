@@ -1,6 +1,7 @@
 import { motion } from 'motion/react';
-import { ALL_TRACKS } from '../../content/tracks';
-import { COPY } from '../../content/copy';
+import { DECO_ASSETS } from '../../i18n/copy';
+import { useT } from '../../i18n/useT';
+import { useTracks } from '../../i18n/useTracks';
 import { staggerContainer, staggerItem, tapSpring } from '../../engine/motionTokens';
 import { playSound } from '../../engine/soundEngine';
 import { useLearnerStore } from '../../store/useLearnerStore';
@@ -16,29 +17,34 @@ const ACCENT: Record<Track['accent'], { bar: string; text: string; ring: string 
 export default function TrackMap({ onOpenLesson }: { onOpenLesson: (id: string) => void }) {
   const completed = useLearnerStore((s) => s.completedLessons);
   const resetCalibration = useLearnerStore((s) => s.resetCalibration);
+  const { tracks } = useTracks();
+  const { app } = useT();
 
   return (
     <div className="mx-auto max-w-5xl px-4 pt-6 pb-12">
-      <div className="mb-6">
-        <h1 className="text-[28px] sm:text-[34px] font-extrabold tracking-tight leading-tight">{COPY.brand.tagline}</h1>
-        <p className="mt-1 text-muted">Pick a track. Every lesson is a handful of hands-on cards, about four minutes each.</p>
+      <div className="mb-6 flex items-center gap-4">
+        <div className="min-w-0 flex-1">
+          <h1 className="text-[28px] sm:text-[34px] font-extrabold tracking-tight leading-tight text-balance">{app.tagline}</h1>
+          <p className="mt-1 text-muted text-pretty">{app.map.intro}</p>
+        </div>
+        <img src={DECO_ASSETS.booksCoffee} alt="" width={960} height={720} className="w-24 sm:w-36 aspect-[4/3] object-contain shrink-0" />
       </div>
 
-      <motion.div variants={staggerContainer} initial="initial" animate="animate" className="grid gap-5 md:grid-cols-2">
-        {ALL_TRACKS.map((track) => {
+      <motion.div variants={staggerContainer} initial="initial" animate="animate" className="grid gap-5 md:grid-cols-[repeat(2,minmax(0,1fr))]">
+        {tracks.map((track) => {
           const a = ACCENT[track.accent];
           const done = track.lessons.filter((l) => completed.includes(l.id)).length;
           return (
-            <motion.article key={track.id} variants={staggerItem} className="tactile-card overflow-hidden flex flex-col">
+            <motion.article key={track.id} variants={staggerItem} className="tactile-card overflow-hidden flex flex-col min-w-0">
               <div className="relative bg-[#F3F1EC]">
                 <img src={track.illustration} alt="" width={960} height={720} loading="lazy" className="w-full aspect-[16/9] object-cover object-center" />
                 <span className={`absolute left-0 top-0 h-full w-1.5 ${a.bar}`} aria-hidden />
               </div>
               <div className="p-5 flex-1 flex flex-col">
                 <div className="flex items-baseline justify-between gap-3">
-                  <span className={`text-xs font-extrabold uppercase tracking-[0.14em] ${a.text}`}>Track {track.number}</span>
+                  <span className={`text-xs font-extrabold uppercase tracking-[0.14em] ${a.text}`}>{app.map.track} {track.number}</span>
                   <span className="text-xs font-semibold text-muted tabular-nums">
-                    {done}/{track.lessons.length} done
+                    {app.map.done(done, track.lessons.length)}
                   </span>
                 </div>
                 <h2 className="mt-1 text-xl font-extrabold tracking-tight">{track.title}</h2>
@@ -46,7 +52,6 @@ export default function TrackMap({ onOpenLesson }: { onOpenLesson: (id: string) 
                 <ul className="mt-4 grid gap-2">
                   {track.lessons.map((l, i) => {
                     const isDone = completed.includes(l.id);
-                    const hasPreview = l.cards.some((c) => c.type === 'flow' || c.type === 'memory');
                     return (
                       <li key={l.id}>
                         <motion.button
@@ -68,10 +73,7 @@ export default function TrackMap({ onOpenLesson }: { onOpenLesson: (id: string) 
                             <span className="block font-bold leading-snug">{l.title}</span>
                             <span className="block text-[13px] text-muted truncate">{l.subtitle}</span>
                           </span>
-                          <span className="shrink-0 text-right">
-                            <span className="block text-xs font-semibold text-muted tabular-nums">{l.durationMin} min</span>
-                            {hasPreview && <span className="block text-[11px] font-semibold text-amber-600">Preview</span>}
-                          </span>
+                          <span className="shrink-0 whitespace-nowrap text-xs font-semibold text-muted tabular-nums">{app.map.min(l.durationMin)}</span>
                         </motion.button>
                       </li>
                     );
@@ -83,9 +85,15 @@ export default function TrackMap({ onOpenLesson }: { onOpenLesson: (id: string) 
         })}
       </motion.div>
 
-      <div className="mt-8 text-center">
+      <div className="mt-10 flex items-end justify-center gap-2 sm:gap-6" aria-hidden>
+        {[DECO_ASSETS.folderTree, DECO_ASSETS.terminalWindow, DECO_ASSETS.microchipCpu, DECO_ASSETS.robotArm].map((src) => (
+          <img key={src} src={src} alt="" width={960} height={720} loading="lazy" className="w-[22%] max-w-[140px] aspect-[4/3] object-contain opacity-90" />
+        ))}
+      </div>
+      <p className="mt-2 text-center text-sm text-muted">{app.map.footer}</p>
+      <div className="mt-4 text-center">
         <button onClick={resetCalibration} className="text-sm font-semibold text-muted underline underline-offset-4 decoration-tactile hover:text-ink min-h-[44px] px-3">
-          Retake calibration
+          {app.map.retake}
         </button>
       </div>
     </div>

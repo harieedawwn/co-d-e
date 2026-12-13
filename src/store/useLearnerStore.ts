@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { LearnerLevel, LearnerProfile, LearningStyle, Lesson, SkillMastery } from '../types/lesson';
 import type { ProgressFile } from '../engine/lessonSchema';
+import type { Locale } from '../i18n/types';
 import {
   initialSession,
   recordAttempt,
@@ -16,6 +17,7 @@ interface LearnerState {
   profile: LearnerProfile;
   mastery: Record<string, SkillMastery>;
   completedLessons: string[];
+  locale: Locale;
   /** Lessons imported or generated in AI Lab. */
   customLessons: Lesson[];
   /** Device-only settings. Never included in progress exports. */
@@ -32,6 +34,7 @@ interface LearnerState {
   submitAttempt: (skillId: string, input: AttemptInput) => AttemptOutcome;
   setSkipWarmups: (v: boolean) => void;
   markLessonComplete: (lessonId: string) => void;
+  setLocale: (l: Locale) => void;
   addCustomLesson: (lesson: Lesson) => void;
   removeCustomLesson: (id: string) => void;
   setSettings: (patch: Partial<LearnerState['settings']>) => void;
@@ -41,6 +44,13 @@ interface LearnerState {
 }
 
 export const DEFAULT_GEMINI_MODEL = 'gemini-flash-latest';
+
+const initialLocale: Locale =
+  typeof navigator !== 'undefined' && /^vi\b/i.test(navigator.language ?? '') ? 'vi' : 'en';
+
+export function applyDocumentLang(l: Locale) {
+  if (typeof document !== 'undefined') document.documentElement.lang = l;
+}
 
 const defaultProfile: LearnerProfile = {
   calibrated: false,
@@ -55,6 +65,7 @@ export const useLearnerStore = create<LearnerState>()(
       profile: defaultProfile,
       mastery: {},
       completedLessons: [],
+      locale: initialLocale,
       customLessons: [],
       settings: { geminiKey: '', geminiModel: DEFAULT_GEMINI_MODEL },
       session: initialSession,
@@ -84,6 +95,10 @@ export const useLearnerStore = create<LearnerState>()(
         set((s) =>
           s.completedLessons.includes(lessonId) ? s : { completedLessons: [...s.completedLessons, lessonId] },
         ),
+      setLocale: (l) => {
+        applyDocumentLang(l);
+        set({ locale: l });
+      },
       addCustomLesson: (lesson) => set((s) => ({ customLessons: [lesson, ...s.customLessons.filter((l) => l.id !== lesson.id)] })),
       removeCustomLesson: (id) =>
         set((s) => ({
@@ -131,9 +146,13 @@ export const useLearnerStore = create<LearnerState>()(
         completedLessons: s.completedLessons,
         customLessons: s.customLessons,
         settings: s.settings,
+        locale: s.locale,
       }),
       onRehydrateStorage: () => (state) => {
-        if (state) setMuted(!state.profile.soundEnabled);
+        if (state) {
+          setMuted(!state.profile.soundEnabled);
+          applyDocumentLang(state.locale);
+        }
       },
     },
   ),

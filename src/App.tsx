@@ -1,10 +1,10 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { lazy, Suspense, useMemo, useState } from 'react';
+import { lazy, Suspense, useLayoutEffect, useState } from 'react';
 import { useLearnerStore } from './store/useLearnerStore';
-import { ALL_TRACKS } from './content/tracks';
-import type { Lesson } from './types/lesson';
 import { cardVariants } from './engine/motionTokens';
 import Header, { type Tab } from './components/Header';
+import { useT } from './i18n/useT';
+import { useTracks } from './i18n/useTracks';
 import Onboarding from './components/screens/Onboarding';
 import TrackMap from './components/screens/TrackMap';
 import LessonShell, { type LessonStats } from './components/screens/LessonShell';
@@ -14,31 +14,38 @@ import MasteryMap from './components/screens/MasteryMap';
 const AiLab = lazy(() => import('./components/screens/AiLab'));
 const Settings = lazy(() => import('./components/screens/Settings'));
 
-const Loading = () => <div className="mx-auto max-w-2xl px-4 pt-10 text-center text-muted">Loading…</div>;
+function Loading() {
+  const { app } = useT();
+  return <div className="mx-auto max-w-2xl px-4 pt-10 text-center text-muted">{app.loading}</div>;
+}
 
 type View =
   | { kind: 'tab'; tab: Tab }
   | { kind: 'lesson'; lessonId: string; from: Tab }
   | { kind: 'complete'; lessonId: string; stats: LessonStats; from: Tab };
 
-const BUILT_IN: Lesson[] = ALL_TRACKS.flatMap((t) => t.lessons);
 
 export default function App() {
   const calibrated = useLearnerStore((s) => s.profile.calibrated);
-  const custom = useLearnerStore((s) => s.customLessons);
   const [view, setView] = useState<View>({ kind: 'tab', tab: 'learn' });
 
-  const lessons = useMemo(() => [...BUILT_IN, ...custom], [custom]);
+  const { builtIn: BUILT_IN, all: lessons } = useTracks();
   const lesson = view.kind !== 'tab' ? lessons.find((l) => l.id === view.lessonId) : undefined;
   const nextLesson = lesson
     ? lesson.trackId === 'ai-lab'
       ? undefined
-      : lessons[BUILT_IN.indexOf(lesson) + 1]
+      : BUILT_IN[BUILT_IN.findIndex((l) => l.id === lesson.id) + 1]
     : undefined;
 
   const tab: Tab = view.kind === 'tab' ? view.tab : view.from;
   const goTab = (t: Tab) => setView({ kind: 'tab', tab: t });
   const open = (id: string) => setView({ kind: 'lesson', lessonId: id, from: tab });
+
+  // every screen change starts at the top (tabs, opening/closing a lesson, completion)
+  const viewKey = view.kind === 'tab' ? `tab-${view.tab}` : `${view.kind}-${view.lessonId}`;
+  useLayoutEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [viewKey, calibrated]);
 
   const screenKey = !calibrated ? 'onboarding' : view.kind === 'tab' || !lesson ? `tab-${tab}` : `${view.kind}-${view.lessonId}`;
 

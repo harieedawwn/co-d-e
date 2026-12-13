@@ -2,6 +2,7 @@ import { motion } from 'motion/react';
 import { tapSpring } from '../../engine/motionTokens';
 import { playSound } from '../../engine/soundEngine';
 import { Rich } from '../MicroCheckPanel';
+import { useT } from '../../i18n/useT';
 
 /** Text answer list shared by flow / memory cards. Keys 1–4 pick via data-key-choice. */
 export default function ChoiceList({
@@ -21,8 +22,9 @@ export default function ChoiceList({
   onPick: (i: number) => void;
   mono?: boolean;
 }) {
+  const { app } = useT();
   return (
-    <div className={`grid gap-2 ${mono ? 'grid-cols-3' : ''}`} role="radiogroup" aria-label="Your answer">
+    <div className={`grid gap-2 ${mono ? 'grid-cols-3' : ''}`} role="radiogroup" aria-label={app.widget.answer}>
       {choices.map((c, i) => {
         const isWrong = wrong.includes(i);
         const isRight = solved && i === correctIndex;

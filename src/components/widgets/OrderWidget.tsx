@@ -1,7 +1,7 @@
 import { LayoutGroup, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import type { OrderCard } from '../../types/lesson';
-import { COPY } from '../../content/copy';
+import { useT } from '../../i18n/useT';
 import { layoutSpring } from '../../engine/motionTokens';
 import { playSound } from '../../engine/soundEngine';
 import CodeBlock, { highlight } from '../CodeBlock';
@@ -10,6 +10,7 @@ import type { WidgetProps } from './types';
 
 /** Tap-to-Reorder: tap a line in the pool to append it; tap a placed line to send it back. */
 export default function OrderWidget({ card, onAttempt, solved, assist }: WidgetProps<OrderCard>) {
+  const { ui, app } = useT();
   const all = card.scrambledLines.map((_, i) => i);
   const [placed, setPlaced] = useState<number[]>([]);
   const [wrongAt, setWrongAt] = useState<number | null>(null);
@@ -73,22 +74,22 @@ export default function OrderWidget({ card, onAttempt, solved, assist }: WidgetP
 
   return (
     <div className="grid gap-4">
-      {card.contextLines && card.contextLines.length > 0 && <CodeBlock lines={card.contextLines} label="Already written" />}
+      {card.contextLines && card.contextLines.length > 0 && <CodeBlock lines={card.contextLines} label={app.widget.already} />}
 
       <LayoutGroup id={card.id}>
         <section>
-          <div className="text-xs font-bold uppercase tracking-[0.12em] text-muted mb-2">Your program</div>
+          <div className="text-xs font-bold uppercase tracking-[0.12em] text-muted mb-2">{app.widget.program}</div>
           <ol className="grid gap-2 min-h-[64px] rounded-2xl border-2 border-dashed border-tactile p-2">
             {placed.map((i, pos) => (
               renderLine(i, pos)
             ))}
-            {placed.length === 0 && <li className="grid place-items-center text-sm text-muted min-h-[44px]">Tap lines below in the order they should run.</li>}
+            {placed.length === 0 && <li className="grid place-items-center text-sm text-muted min-h-[44px]">{app.widget.orderHint}</li>}
           </ol>
         </section>
 
         {pool.length > 0 && (
           <section>
-            <div className="text-xs font-bold uppercase tracking-[0.12em] text-muted mb-2">Available lines</div>
+            <div className="text-xs font-bold uppercase tracking-[0.12em] text-muted mb-2">{app.widget.available}</div>
             <ul className="grid gap-2">
               {pool.map((i, k) => (
                 renderLine(i, undefined, k)
@@ -110,10 +111,10 @@ export default function OrderWidget({ card, onAttempt, solved, assist }: WidgetP
             }}
             data-key="r"
           >
-            {COPY.buttons.reset}
+            {ui.buttons.reset}
           </GhostButton>
           <PrimaryButton className="flex-1" disabled={pool.length > 0} onClick={check} data-key="enter">
-            {COPY.buttons.check}
+            {ui.buttons.check}
           </PrimaryButton>
         </div>
       )}

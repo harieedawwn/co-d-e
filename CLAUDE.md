@@ -1,4 +1,4 @@
-# Cođe — interactive coding & systems-thinking lessons (English UI)
+# Cođe — interactive coding & systems-thinking lessons (bilingual EN / VI)
 
 Stack: Vite + React 19 + TypeScript + Tailwind v4 (`@tailwindcss/vite`) + `motion/react` + Zustand (persist → localStorage `code-learner-v1`) + Zod 4. Fonts via @fontsource (Plus Jakarta Sans, JetBrains Mono).
 
@@ -14,10 +14,15 @@ Commands: `npm run dev` · `npm run build` (tsc -b + vite build, must stay clean
 - `src/store/useLearnerStore.ts` — profile, mastery, completedLessons, customLessons, settings (geminiKey/model, never exported) persisted; session counters, skipWarmups not persisted.
 - `src/components/screens/` — Onboarding, TrackMap, LessonShell (adaptive banners, microCheck, keyboard shortcuts via `data-key` / `data-key-choice` attributes), LessonComplete, MasteryMap, AiLab, Settings (export/import, Inspect Cođe). AiLab + Settings are lazy-loaded.
 - `src/components/widgets/` — explore/predict/debug/order; `src/components/cards/` — FlowCard, MemoryCard, reusable `FlowDiagram` (SVG wires + offset-path packets), ChoiceList. All take `WidgetProps`. Registry = `Widget` switch in LessonShell.
+- `src/i18n/` — **bilingual layer, always used for UI text**: `copy.ts` (UI_COPY en/vi from the pack, DECO_ASSETS), `app.ts` (APP_COPY: every other app string, en + vi), `lessons.vi.ts` (LESSONS_VI overlay), `localize.ts` (overlay on lessons/tracks), `useT()` (locale + ui + app), `useTracks()` (localized tracks/lessons), `skillName()`.
 - `src/content/architecture.ts` — nodes/edges/notes for Inspect Cođe; update when files move.
 - `src/components/CodeBlock.tsx` — code view with sliding `layoutId` line highlight + tiny highlighter.
 
 ## Rules
+- **Bilingual by default**: no hard-coded UI text in components. Add EN + VI to `src/i18n/app.ts` (or UI_COPY) and read via `useT()`. New built-in lessons need a `LESSONS_VI` entry. Code, identifiers and JSON keys stay English.
+- Locale lives in the store (`locale`, persisted); switching re-renders instantly, no reload.
+- Every view change scrolls to top instantly (App `viewKey` effect; LessonShell on card change).
+- Illustrations blend into paper via the global `img[src*="assets/"]` rule in `index.css` (multiply); don't add white boxes behind them.
 - Images: only `public/assets/*.webp` via `ASSETS`; never redraw them as SVG.
 - Sounds: UI sounds only, no music; respect `profile.soundEnabled`.
 - No Pyodide/runtime: execution is simulated from `traceSteps` / data.

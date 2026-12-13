@@ -1,6 +1,9 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useRef, useState, type ReactNode } from 'react';
 import { ARCH_EDGES, ARCH_NODES, ARCH_NOTES } from '../../content/architecture';
+import { DECO_ASSETS } from '../../i18n/copy';
+import { useT } from '../../i18n/useT';
+import type { Locale } from '../../i18n/types';
 import { copyText, downloadText } from '../../engine/clipboard';
 import { progressSchema } from '../../engine/lessonSchema';
 import { playSound } from '../../engine/soundEngine';
@@ -18,13 +21,6 @@ function Section({ title, desc, children }: { title: string; desc?: string; chil
   );
 }
 
-const SHORTCUTS: [string, string][] = [
-  ['1 – 4', 'Pick an answer, option or line'],
-  ['Enter', 'Check · Run a fix · Continue'],
-  ['Space', 'Step through · Run'],
-  ['R', 'Reset'],
-];
-
 export default function Settings({ onOpenLab }: { onOpenLab: () => void }) {
   const [advOpen, setAdvOpen] = useState(false);
   const soundOn = useLearnerStore((s) => s.profile.soundEnabled);
@@ -36,6 +32,9 @@ export default function Settings({ onOpenLab }: { onOpenLab: () => void }) {
   const resetCalibration = useLearnerStore((s) => s.resetCalibration);
   const resetProgress = useLearnerStore((s) => s.resetProgress);
 
+  const { locale, ui, app } = useT();
+  const S = app.settings;
+  const setLocale = useLearnerStore((s) => s.setLocale);
   const [key, setKey] = useState(settings.geminiKey);
   const [model, setModel] = useState(settings.geminiModel);
   const [reveal, setReveal] = useState(false);
@@ -56,13 +55,13 @@ export default function Settings({ onOpenLab }: { onOpenLab: () => void }) {
   const loadProgress = (text: string) => {
     try {
       const r = progressSchema.safeParse(JSON.parse(text));
-      if (!r.success) return say(false, `This file is not a Cođe progress file (${r.error.issues[0]?.path.join('.') || 'root'}: ${r.error.issues[0]?.message}).`);
+      if (!r.success) return say(false, S.notProgress(`${r.error.issues[0]?.path.join('.') || 'root'}: ${r.error.issues[0]?.message}`));
       importProgress(r.data);
-      say(true, `Progress restored: ${r.data.completedLessons.length} lessons, ${Object.keys(r.data.mastery).length} skills, ${r.data.customLessons.length} AI Lab lessons.`);
+      say(true, S.restored(r.data.completedLessons.length, Object.keys(r.data.mastery).length, r.data.customLessons.length));
       setPasteOpen(false);
       setPaste('');
     } catch {
-      say(false, 'That is not valid JSON.');
+      say(false, S.notJson);
     }
   };
 
@@ -70,9 +69,31 @@ export default function Settings({ onOpenLab }: { onOpenLab: () => void }) {
 
   return (
     <div className="mx-auto max-w-2xl px-4 pt-6 pb-12 grid gap-4">
-      <h1 className="text-[28px] sm:text-[34px] font-extrabold tracking-tight leading-tight">Settings</h1>
+      <div className="flex items-center gap-4">
+        <h1 className="flex-1 text-[28px] sm:text-[34px] font-extrabold tracking-tight leading-tight">{S.title}</h1>
+        <img src={DECO_ASSETS.gearNetwork} alt="" width={960} height={720} className="w-24 sm:w-32 aspect-[4/3] object-contain shrink-0" />
+      </div>
 
-      <Section title="Sound" desc="Four soft interface sounds. No music.">
+      <Section title={S.language} desc={S.languageDesc}>
+        <div role="radiogroup" aria-label={S.language} className="grid grid-cols-2 gap-2">
+          {([['en', 'English'], ['vi', 'Tiếng Việt']] as [Locale, string][]).map(([l, label]) => (
+            <button
+              key={l}
+              role="radio"
+              aria-checked={locale === l}
+              onClick={() => {
+                playSound('tap');
+                setLocale(l);
+              }}
+              className={`tactile-card min-h-[52px] font-semibold ${locale === l ? '!border-cobalt bg-blue-50/60 text-cobalt' : ''}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </Section>
+
+      <Section title={S.sound} desc={S.soundDesc}>
         <button
           role="switch"
           aria-checked={soundOn}
@@ -85,23 +106,23 @@ export default function Settings({ onOpenLab }: { onOpenLab: () => void }) {
           <span className={`relative h-7 w-12 rounded-full transition-colors ${soundOn ? 'bg-cobalt' : 'bg-tactile'}`}>
             <motion.span className="absolute top-1 left-1 size-5 rounded-full bg-white shadow" animate={{ x: soundOn ? 20 : 0 }} transition={{ type: 'spring', stiffness: 500, damping: 30 }} />
           </span>
-          <span className="font-semibold">{soundOn ? 'On' : 'Off'}</span>
+          <span className="font-semibold">{soundOn ? S.on : S.off}</span>
         </button>
       </Section>
 
-      <Section title="Progress" desc="Move your mastery, finished lessons and AI Lab lessons to another device.">
+      <Section title={S.progress} desc={S.progressDesc}>
         <div className="grid sm:grid-cols-3 gap-2">
           <PrimaryButton
             onClick={() => {
               const ok = downloadText(`code-progress-${new Date().toISOString().slice(0, 10)}.json`, exportJson());
-              if (ok) say(true, 'Progress file downloaded.');
-              else void copyText(exportJson()).then((c) => say(c, c ? 'Download blocked here, so the JSON was copied instead.' : 'Could not export in this browser.'));
+              if (ok) say(true, S.exported);
+              else void copyText(exportJson()).then((c) => say(c, c ? S.exportBlocked : S.exportFail));
             }}
           >
-            Export .json
+            {S.exportJson}
           </PrimaryButton>
-          <GhostButton onClick={() => fileRef.current?.click()}>Import .json</GhostButton>
-          <GhostButton onClick={async () => say(await copyText(exportJson()), 'Progress JSON copied.')}>Copy as text</GhostButton>
+          <GhostButton onClick={() => fileRef.current?.click()}>{S.importJson}</GhostButton>
+          <GhostButton onClick={async () => say(await copyText(exportJson()), S.copied)}>{S.copyText}</GhostButton>
         </div>
         <input
           ref={fileRef}
@@ -115,14 +136,14 @@ export default function Settings({ onOpenLab }: { onOpenLab: () => void }) {
           }}
         />
         <button onClick={() => setPasteOpen((o) => !o)} className="mt-3 text-sm font-semibold text-muted underline underline-offset-4 decoration-tactile min-h-[44px]">
-          {pasteOpen ? 'Close paste box' : 'Or paste progress JSON'}
+          {pasteOpen ? S.pasteClose : S.pasteToggle}
         </button>
         <AnimatePresence initial={false}>
           {pasteOpen && (
             <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
               <textarea value={paste} onChange={(e) => setPaste(e.target.value)} className="mt-2 w-full h-32 rounded-xl border-[1.5px] border-subtle bg-white p-3 code-font text-[12px]" spellCheck={false} />
               <PrimaryButton className="mt-2 w-full" disabled={!paste.trim()} onClick={() => loadProgress(paste)}>
-                Restore progress
+                {S.restore}
               </PrimaryButton>
             </motion.div>
           )}
@@ -144,7 +165,7 @@ export default function Settings({ onOpenLab }: { onOpenLab: () => void }) {
         )}
       </AnimatePresence>
 
-      <Section title="Inspect Cođe" desc="The app's own files, drawn with the same flow widget the lessons use. Run it, then tap a file.">
+      <Section title={ui.nav.inspectCode} desc={S.inspectDesc}>
         {!inspect ? (
           <GhostButton
             className="w-full"
@@ -153,7 +174,7 @@ export default function Settings({ onOpenLab }: { onOpenLab: () => void }) {
               setTimeout(() => setRun(1), 300);
             }}
           >
-            Inspect Cođe
+            {ui.nav.inspectCode}
           </GhostButton>
         ) : (
           <div className="grid gap-3">
@@ -167,22 +188,22 @@ export default function Settings({ onOpenLab }: { onOpenLab: () => void }) {
                 setNode(id);
               }}
               selectedNodeId={node}
-              ariaLabel="Cođe architecture"
+              ariaLabel={ui.nav.inspectCode}
             />
             {node && (
               <motion.div key={node} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} className="rounded-xl bg-paper border border-subtle p-3">
                 <p className="code-font text-sm font-semibold">{ARCH_NODES.find((n) => n.id === node)?.label}</p>
-                <p className="text-[15px] text-ink/80 mt-0.5">{ARCH_NOTES[node]}</p>
+                <p className="text-[15px] text-ink/80 mt-0.5">{ARCH_NOTES[locale][node]}</p>
               </motion.div>
             )}
-            <GhostButton onClick={() => setRun((r) => r + 1)}>▶ Run again</GhostButton>
+            <GhostButton onClick={() => setRun((r) => r + 1)}>▶ {S.runAgain}</GhostButton>
           </div>
         )}
       </Section>
 
-      <Section title="Keyboard shortcuts" desc="Inside a lesson.">
+      <Section title={S.shortcuts} desc={S.shortcutsDesc}>
         <dl className="grid gap-2">
-          {SHORTCUTS.map(([k, v]) => (
+          {S.shortcutRows.map(([k, v]) => (
             <div key={k} className="flex items-center gap-3">
               <dt className="code-font text-[13px] font-semibold rounded-lg border border-tactile border-b-[3px] bg-white px-2 py-0.5 min-w-[64px] text-center">{k}</dt>
               <dd className="text-[15px]">{v}</dd>
@@ -198,8 +219,8 @@ export default function Settings({ onOpenLab }: { onOpenLab: () => void }) {
           className="w-full min-h-[56px] px-4 sm:px-5 flex items-center gap-2 text-left"
         >
           <span className="flex-1">
-            <span className="block text-lg font-extrabold">Advanced</span>
-            <span className="block text-sm text-muted">AI Lab: make your own lessons with AI. Optional.</span>
+            <span className="block text-lg font-extrabold">{S.advanced}</span>
+            <span className="block text-sm text-muted">{S.advancedDesc}</span>
           </span>
           <motion.span animate={{ rotate: advOpen ? 180 : 0 }} className="text-muted" aria-hidden>
             ▾
@@ -211,33 +232,33 @@ export default function Settings({ onOpenLab }: { onOpenLab: () => void }) {
               <div className="px-4 sm:px-5 pb-5 grid gap-5">
                 <div>
                   <p className="text-[15px] text-ink/80 text-pretty">
-                    Type a topic and AI Lab writes a full lesson in the same card format as the built-in ones. It works for free by copying a prompt into any AI chat; a Gemini key is only needed if you want it done in one tap.
+                    {S.labIntro}
                   </p>
                   <PrimaryButton className="mt-3 w-full" onClick={onOpenLab}>
-                    Open AI Lab
+                    {S.openLab}
                   </PrimaryButton>
                 </div>
                 <div>
-                  <p className="font-bold">Gemini API key (optional)</p>
-                  <p className="text-sm text-muted mt-0.5 mb-3">Free from Google AI Studio. Stored only in this browser and never included in exports.</p>
+                  <p className="font-bold">{S.keyTitle}</p>
+                  <p className="text-sm text-muted mt-0.5 mb-3">{S.keyDesc}</p>
         <div className="grid gap-3">
           <div className="flex gap-2">
             <input
               type={reveal ? 'text' : 'password'}
               value={key}
               onChange={(e) => setKey(e.target.value)}
-              placeholder="Paste your key"
+              placeholder={S.keyPlaceholder}
               autoComplete="off"
               spellCheck={false}
               className="min-w-0 flex-1 min-h-[48px] rounded-xl border-[1.5px] border-subtle bg-white px-3 code-font text-[14px] focus:border-cobalt outline-none"
               aria-label="Gemini API key"
             />
-            <GhostButton onClick={() => setReveal((r) => !r)} aria-label={reveal ? 'Hide key' : 'Show key'}>
-              {reveal ? 'Hide' : 'Show'}
+            <GhostButton onClick={() => setReveal((r) => !r)} aria-label={reveal ? S.hide : S.show}>
+              {reveal ? S.hide : S.show}
             </GhostButton>
           </div>
           <label className="grid gap-1.5">
-            <span className="text-sm font-bold">Model</span>
+            <span className="text-sm font-bold">{S.model}</span>
             <input
               value={model}
               onChange={(e) => setModel(e.target.value)}
@@ -245,7 +266,7 @@ export default function Settings({ onOpenLab }: { onOpenLab: () => void }) {
               className="min-h-[48px] rounded-xl border-[1.5px] border-subtle bg-white px-3 code-font text-[14px] focus:border-cobalt outline-none"
             />
             <span className="text-xs text-muted">
-              Default <span className="code-font">{DEFAULT_GEMINI_MODEL}</span> follows Google's newest Flash model.
+              {S.modelHint(DEFAULT_GEMINI_MODEL)}
             </span>
           </label>
           <div className="flex gap-2">
@@ -253,20 +274,20 @@ export default function Settings({ onOpenLab }: { onOpenLab: () => void }) {
               className="flex-1"
               onClick={() => {
                 setSettings({ geminiKey: key.trim(), geminiModel: model.trim() || DEFAULT_GEMINI_MODEL });
-                say(true, key.trim() ? 'Key saved on this device.' : 'Settings saved.');
+                say(true, key.trim() ? S.keySaved : S.saved);
               }}
             >
-              Save
+              {S.save}
             </PrimaryButton>
             {settings.geminiKey && (
               <GhostButton
                 onClick={() => {
                   setKey('');
                   setSettings({ geminiKey: '' });
-                  say(true, 'Key removed from this device.');
+                  say(true, S.keyRemoved);
                 }}
               >
-                Remove key
+                {S.removeKey}
               </GhostButton>
             )}
           </div>
@@ -278,18 +299,18 @@ export default function Settings({ onOpenLab }: { onOpenLab: () => void }) {
         </AnimatePresence>
       </section>
 
-      <Section title="Start over">
+      <Section title={S.startOver}>
         <div className="grid sm:grid-cols-2 gap-2">
-          <GhostButton onClick={resetCalibration}>Retake calibration</GhostButton>
+          <GhostButton onClick={resetCalibration}>{S.retake}</GhostButton>
           <GhostButton
             className="!text-red-700"
             onClick={() => {
-              if (confirm('Reset mastery and finished lessons? AI Lab lessons are kept.')) {
+              if (confirm(S.resetConfirm)) {
                 resetProgress();
               }
             }}
           >
-            Reset progress
+            {S.reset}
           </GhostButton>
         </div>
       </Section>
