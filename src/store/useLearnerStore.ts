@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import type { LearnerLevel, LearnerProfile, LearningStyle, SkillMastery } from '../types/lesson';
+import type { LearnerLevel, LearnerProfile, LearningStyle, Lesson, SkillMastery } from '../types/lesson';
+import type { ProgressFile } from '../engine/lessonSchema';
 import {
   initialSession,
   recordAttempt,
@@ -15,6 +16,10 @@ interface LearnerState {
   profile: LearnerProfile;
   mastery: Record<string, SkillMastery>;
   completedLessons: string[];
+  /** Lessons imported or generated in AI Lab. */
+  customLessons: Lesson[];
+  /** Device-only settings. Never included in progress exports. */
+  settings: { geminiKey: string; geminiModel: string };
   /** Not persisted: per-visit adaptive counters. */
   session: AdaptiveSession;
   /** Not persisted: learner accepted "Bump up the difficulty". */
@@ -27,7 +32,15 @@ interface LearnerState {
   submitAttempt: (skillId: string, input: AttemptInput) => AttemptOutcome;
   setSkipWarmups: (v: boolean) => void;
   markLessonComplete: (lessonId: string) => void;
+  addCustomLesson: (lesson: Lesson) => void;
+  removeCustomLesson: (id: string) => void;
+  setSettings: (patch: Partial<LearnerState['settings']>) => void;
+  exportProgress: () => ProgressFile;
+  importProgress: (data: ProgressFile) => void;
+  resetProgress: () => void;
 }
+
+export const DEFAULT_GEMINI_MODEL = 'gemini-flash-latest';
 
 const defaultProfile: LearnerProfile = {
   calibrated: false,
@@ -42,6 +55,8 @@ export const useLearnerStore = create<LearnerState>()(
       profile: defaultProfile,
       mastery: {},
       completedLessons: [],
+      customLessons: [],
+      settings: { geminiKey: '', geminiModel: DEFAULT_GEMINI_MODEL },
       session: initialSession,
       skipWarmups: false,
 
@@ -69,11 +84,54 @@ export const useLearnerStore = create<LearnerState>()(
         set((s) =>
           s.completedLessons.includes(lessonId) ? s : { completedLessons: [...s.completedLessons, lessonId] },
         ),
+      addCustomLesson: (lesson) => set((s) => ({ customLessons: [lesson, ...s.customLessons.filter((l) => l.id !== lesson.id)] })),
+      removeCustomLesson: (id) =>
+        set((s) => ({
+          customLessons: s.customLessons.filter((l) => l.id !== id),
+          completedLessons: s.completedLessons.filter((x) => x !== id),
+        })),
+      setSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
+      exportProgress: () => {
+        const s = get();
+        return {
+          app: 'code',
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          profile: s.profile,
+          mastery: s.mastery,
+          completedLessons: s.completedLessons,
+          customLessons: s.customLessons as ProgressFile['customLessons'],
+        };
+      },
+      importProgress: (data) => {
+        setMuted(!data.profile.soundEnabled);
+        set({
+          profile: data.profile,
+          mastery: data.mastery,
+          completedLessons: data.completedLessons,
+          customLessons: data.customLessons as Lesson[],
+          session: initialSession,
+        });
+      },
+      resetProgress: () =>
+        set((s) => ({
+          profile: { ...defaultProfile, soundEnabled: s.profile.soundEnabled },
+          mastery: {},
+          completedLessons: [],
+          session: initialSession,
+          skipWarmups: false,
+        })),
     }),
     {
       name: 'code-learner-v1',
       storage: createJSONStorage(() => localStorage),
-      partialize: (s) => ({ profile: s.profile, mastery: s.mastery, completedLessons: s.completedLessons }),
+      partialize: (s) => ({
+        profile: s.profile,
+        mastery: s.mastery,
+        completedLessons: s.completedLessons,
+        customLessons: s.customLessons,
+        settings: s.settings,
+      }),
       onRehydrateStorage: () => (state) => {
         if (state) setMuted(!state.profile.soundEnabled);
       },

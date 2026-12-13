@@ -40,6 +40,7 @@ export default function MicroCheckPanel({ check, onDone }: { check: MicroCheck; 
           return (
             <motion.button
               key={i}
+              data-key-choice={i + 1}
               whileTap={{ scale: 0.985 }}
               animate={isWrong ? { x: [0, -5, 5, -3, 0] } : { x: 0 }}
               transition={tapSpring}
@@ -67,7 +68,7 @@ export default function MicroCheckPanel({ check, onDone }: { check: MicroCheck; 
           <p className="text-[15px]">
             <Rich text={check.explanation} />
           </p>
-          <PrimaryButton className="mt-3 w-full" onClick={onDone}>
+          <PrimaryButton className="mt-3 w-full" onClick={onDone} data-key="continue">
             Back to the full question
           </PrimaryButton>
         </motion.div>

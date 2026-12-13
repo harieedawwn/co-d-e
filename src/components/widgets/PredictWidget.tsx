@@ -98,6 +98,7 @@ export default function PredictWidget({ card, onAttempt, solved, assist }: Widge
               key={i}
               role="radio"
               aria-checked={picked}
+              data-key-choice={i + 1}
               whileTap={{ scale: 0.96 }}
               animate={isWrong ? { x: [0, -5, 5, -3, 0] } : { x: 0 }}
               transition={{ duration: 0.3 }}
@@ -124,12 +125,12 @@ export default function PredictWidget({ card, onAttempt, solved, assist }: Widge
 
       <div className="flex gap-2">
         {canStep && (
-          <GhostButton className="flex-1" onClick={atEnd ? () => setStep(null) : stepNext}>
+          <GhostButton className="flex-1" onClick={atEnd ? () => setStep(null) : stepNext} data-key="space">
             {step === null ? COPY.buttons.stepThrough : atEnd ? COPY.buttons.reset : 'Next step'}
           </GhostButton>
         )}
         {!solved && (
-          <PrimaryButton className="flex-1" disabled={choice === null} onClick={check}>
+          <PrimaryButton className="flex-1" disabled={choice === null} onClick={check} data-key="enter">
             {COPY.buttons.check}
           </PrimaryButton>
         )}

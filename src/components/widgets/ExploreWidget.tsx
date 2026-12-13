@@ -58,6 +58,7 @@ export default function ExploreWidget({ card, onReady }: WidgetProps<ExploreCard
                 key={o.label}
                 role="radio"
                 aria-checked={i === sel}
+                data-key-choice={i + 1}
                 whileTap={{ scale: 0.94 }}
                 transition={tapSpring}
                 onClick={() => pick(i)}

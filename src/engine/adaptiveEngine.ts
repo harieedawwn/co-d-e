@@ -101,7 +101,18 @@ export function nextCardIndex(
   return cards.length; // lesson done
 }
 
-/** Cards that can be graded (explore is free play; flow/memory arrive in round 2). */
+/** Cards with a right answer. Explore and observe-mode flow are free play. */
 export function isGradable(card: LessonCard): boolean {
-  return card.type === 'predict' || card.type === 'debug' || card.type === 'order';
+  switch (card.type) {
+    case 'predict':
+    case 'debug':
+    case 'order':
+      return true;
+    case 'flow':
+      return card.mode !== 'observe';
+    case 'memory':
+      return !!card.choices?.length;
+    default:
+      return false;
+  }
 }

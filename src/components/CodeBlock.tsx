@@ -83,6 +83,7 @@ export default function CodeBlock({ code, lines, activeLine, lineState, onLineCl
                     <button
                       type="button"
                       onClick={() => onLineClick!(n)}
+                      data-key-choice={n}
                       className="flex w-full text-left min-h-[40px] items-center hover:bg-white/5 rounded-none"
                       aria-label={`Line ${n}: ${text}`}
                     >

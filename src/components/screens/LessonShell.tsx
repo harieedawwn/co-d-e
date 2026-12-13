@@ -12,7 +12,8 @@ import ExploreWidget from '../widgets/ExploreWidget';
 import PredictWidget from '../widgets/PredictWidget';
 import DebugWidget from '../widgets/DebugWidget';
 import OrderWidget from '../widgets/OrderWidget';
-import PendingWidget from '../widgets/PendingWidget';
+import FlowCard from '../cards/FlowCard';
+import MemoryCard from '../cards/MemoryCard';
 import type { WidgetProps } from '../widgets/types';
 
 export interface LessonStats {
@@ -39,8 +40,10 @@ function Widget(props: WidgetProps<LessonCard>) {
       return <DebugWidget {...props} card={card} />;
     case 'order':
       return <OrderWidget {...props} card={card} />;
-    default:
-      return <PendingWidget {...props} card={card} />;
+    case 'flow':
+      return <FlowCard {...props} card={card} />;
+    case 'memory':
+      return <MemoryCard {...props} card={card} />;
   }
 }
 
@@ -155,10 +158,43 @@ export default function LessonShell({
     goTo(nextCardIndex(cards, idx, { skipWarmups: true, jumpToChallenge: true }));
   };
 
+  /* keyboard: 1–4 choose · Enter check/continue · Space step/run · R reset */
+  const rootRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      const root = rootRef.current;
+      if (!root) return;
+      const hit = (sel: string) => {
+        const el = [...root.querySelectorAll<HTMLButtonElement>(sel)].find((b) => !b.disabled && b.offsetParent !== null);
+        if (el) {
+          e.preventDefault();
+          el.click();
+          return true;
+        }
+        return false;
+      };
+      const k = e.key.toLowerCase();
+      if (/^[1-9]$/.test(k)) hit(`[data-key-choice="${k}"]`);
+      else if (k === 'enter') {
+        // a focused plain button (e.g. "How it works") handles Enter itself
+        if (t?.tagName === 'BUTTON' && !t.hasAttribute('data-key-choice') && !t.hasAttribute('data-key')) return;
+        hit('[data-key="banner"]') || hit('[data-key="continue"]') || hit('[data-key="enter"]');
+      } else if (k === ' ') {
+        if (t?.tagName === 'BUTTON' && !t.hasAttribute('data-key-choice') && !t.hasAttribute('data-key')) return;
+        hit('[data-key="space"]') || e.preventDefault();
+      } else if (k === 'r') hit('[data-key="r"]');
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   const isLast = nextCardIndex(cards, idx, { skipWarmups }) >= cards.length;
 
   return (
-    <div className={`mx-auto max-w-2xl px-4 pt-4 ${banner ? 'pb-64' : 'pb-12'}`}>
+    <div ref={rootRef} className={`mx-auto max-w-2xl px-4 pt-4 ${banner ? 'pb-64' : 'pb-12'}`}>
       {/* progress */}
       <div className="flex items-center gap-3 mb-5">
         <button onClick={onExit} className="size-11 -ml-2 grid place-items-center rounded-xl text-muted hover:text-ink hover:bg-white" aria-label="Leave lesson">
@@ -273,12 +309,15 @@ export default function LessonShell({
           <AnimatePresence>
             {canContinue && (
               <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mt-5">
-                <PrimaryButton className="w-full" onClick={() => goTo(nextCardIndex(cards, idx, { skipWarmups }))}>
+                <PrimaryButton className="w-full" onClick={() => goTo(nextCardIndex(cards, idx, { skipWarmups }))} data-key="continue">
                   {isLast ? COPY.buttons.finishLesson : COPY.buttons.continue}
                 </PrimaryButton>
               </motion.div>
             )}
           </AnimatePresence>
+          <p className="mt-6 hidden md:block text-center text-xs text-muted">
+            <kbd className="code-font">1–4</kbd> pick · <kbd className="code-font">Enter</kbd> check / continue · <kbd className="code-font">Space</kbd> step / run · <kbd className="code-font">R</kbd> reset
+          </p>
         </motion.article>
       </AnimatePresence>
 
@@ -304,7 +343,7 @@ export default function LessonShell({
                     <GhostButton className="min-h-[48px]" onClick={() => setBanner(null)} aria-label="Dismiss">
                       ✕
                     </GhostButton>
-                    <PrimaryButton className="flex-1 min-h-[48px]" onClick={scaffoldGo}>
+                    <PrimaryButton className="flex-1 min-h-[48px]" onClick={scaffoldGo} data-key="banner">
                       {COPY.adaptive.scaffold.cta}
                     </PrimaryButton>
                   </div>
@@ -317,7 +356,7 @@ export default function LessonShell({
                     <GhostButton className="min-h-[48px]" onClick={() => setBanner(null)}>
                       {COPY.adaptive.levelUp.secondaryCta}
                     </GhostButton>
-                    <PrimaryButton className="min-h-[48px]" onClick={levelUpAccept}>
+                    <PrimaryButton className="min-h-[48px]" onClick={levelUpAccept} data-key="banner">
                       {COPY.adaptive.levelUp.primaryCta}
                     </PrimaryButton>
                   </div>

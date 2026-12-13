@@ -43,7 +43,7 @@ export default function OrderWidget({ card, onAttempt, solved, assist }: WidgetP
     onAttempt(ok);
   };
 
-  const renderLine = (i: number, pos?: number) => {
+  const renderLine = (i: number, pos?: number, poolIdx?: number) => {
     const isWrong = pos !== undefined && wrongAt !== null && pos >= wrongAt;
     const isRight = solved && pos !== undefined;
     return (
@@ -51,6 +51,7 @@ export default function OrderWidget({ card, onAttempt, solved, assist }: WidgetP
         <button
           onClick={() => toggle(i)}
           disabled={solved}
+          data-key-choice={poolIdx !== undefined ? poolIdx + 1 : undefined}
           className={`w-full min-h-[52px] flex items-center gap-3 rounded-xl border-[1.5px] border-b-[3px] px-3 text-left code-font text-[14px] sm:text-[15px] transition-colors ${
             pos === undefined
               ? 'bg-card border-subtle border-b-tactile text-ink'
@@ -89,8 +90,8 @@ export default function OrderWidget({ card, onAttempt, solved, assist }: WidgetP
           <section>
             <div className="text-xs font-bold uppercase tracking-[0.12em] text-muted mb-2">Available lines</div>
             <ul className="grid gap-2">
-              {pool.map((i) => (
-                renderLine(i)
+              {pool.map((i, k) => (
+                renderLine(i, undefined, k)
               ))}
             </ul>
           </section>
@@ -107,10 +108,11 @@ export default function OrderWidget({ card, onAttempt, solved, assist }: WidgetP
               setPlaced([]);
               setWrongAt(null);
             }}
+            data-key="r"
           >
             {COPY.buttons.reset}
           </GhostButton>
-          <PrimaryButton className="flex-1" disabled={pool.length > 0} onClick={check}>
+          <PrimaryButton className="flex-1" disabled={pool.length > 0} onClick={check} data-key="enter">
             {COPY.buttons.check}
           </PrimaryButton>
         </div>

@@ -2,16 +2,11 @@ import { motion } from 'motion/react';
 import { ASSETS } from '../../content/copy';
 import { layoutSpring, staggerContainer, staggerItem } from '../../engine/motionTokens';
 import { useLearnerStore } from '../../store/useLearnerStore';
+import { prettySkill } from '../../engine/skills';
 import type { Lesson } from '../../types/lesson';
 import { GhostButton, PrimaryButton } from '../ui';
 import type { LessonStats } from './LessonShell';
 
-const prettySkill = (id: string) =>
-  id
-    .replace(/^(py|sys|ctrl|mem|hw)-/, '')
-    .split('-')
-    .map((w) => w[0].toUpperCase() + w.slice(1))
-    .join(' ');
 
 export default function LessonComplete({
   lesson,

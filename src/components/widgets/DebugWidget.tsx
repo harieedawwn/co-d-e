@@ -99,6 +99,7 @@ export default function DebugWidget({ card, onAttempt, solved, assist }: WidgetP
                     variants={staggerItem}
                     role="radio"
                     aria-checked={fix === i}
+                    data-key-choice={i + 1}
                     whileTap={{ scale: 0.985 }}
                     transition={tapSpring}
                     disabled={phase === 'done' || bad}
@@ -128,7 +129,7 @@ export default function DebugWidget({ card, onAttempt, solved, assist }: WidgetP
       </div>
 
       {phase === 'fix' && (
-        <PrimaryButton disabled={fix === null} onClick={run}>
+        <PrimaryButton disabled={fix === null} onClick={run} data-key="enter">
           ▶ {COPY.buttons.run}
         </PrimaryButton>
       )}

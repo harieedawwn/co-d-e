@@ -1,4 +1,5 @@
 import { motion } from 'motion/react';
+import type { ReactNode } from 'react';
 import { useLearnerStore } from '../store/useLearnerStore';
 import { playSound } from '../engine/soundEngine';
 import { tapSpring } from '../engine/motionTokens';
@@ -7,7 +8,7 @@ import { COPY } from '../content/copy';
 /** "Cođe" wordmark: the crossbar of đ is drawn in cobalt over a plain d. */
 export function Logo({ size = 'text-[26px]' }: { size?: string }) {
   return (
-    <span className={`${size} font-extrabold tracking-[-0.03em] text-ink leading-none select-none`} aria-label={COPY.brand.name} role="img">
+    <span className={`${size} font-extrabold tracking-[-0.03em] text-ink leading-none select-none whitespace-nowrap`} aria-label={COPY.brand.name} role="img">
       <span aria-hidden>Co</span>
       <span aria-hidden className="relative inline-block">
         d
@@ -40,15 +41,43 @@ function SpeakerIcon({ on }: { on: boolean }) {
   );
 }
 
-export default function Header({ onHome, lessonTitle }: { onHome?: () => void; lessonTitle?: string }) {
+export type Tab = 'learn' | 'mastery' | 'lab' | 'settings';
+
+const TABS: { id: Tab; label: string; icon: ReactNode }[] = [
+  { id: 'learn', label: 'Learn', icon: <path d="M4 5.5 12 3l8 2.5v13L12 21l-8-2.5zM12 3v18" /> },
+  { id: 'mastery', label: 'Mastery', icon: <path d="M4 20V10M10 20V4M16 20v-7M21 20H3" /> },
+  { id: 'lab', label: 'AI Lab', icon: <path d="M9 3h6M10 3v6L4.5 18.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3M7.5 14h9" /> },
+  {
+    id: 'settings',
+    label: 'Settings',
+    icon: (
+      <>
+        <circle cx="12" cy="12" r="3" />
+        <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
+      </>
+    ),
+  },
+];
+
+export default function Header({
+  onHome,
+  lessonTitle,
+  tab,
+  onTab,
+}: {
+  onHome?: () => void;
+  lessonTitle?: string;
+  tab?: Tab;
+  onTab?: (t: Tab) => void;
+}) {
   const soundOn = useLearnerStore((s) => s.profile.soundEnabled);
   const toggleSound = useLearnerStore((s) => s.toggleSound);
 
   return (
     <header className="sticky top-0 z-30 bg-paper/90 backdrop-blur-sm border-b border-subtle" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
-      <div className="mx-auto max-w-5xl h-14 px-4 flex items-center gap-3">
+      <div className="mx-auto max-w-5xl h-14 px-3 sm:px-4 flex items-center gap-2 sm:gap-3">
         {onHome ? (
-          <button onClick={onHome} className="py-2 -my-2 rounded-lg" aria-label="Cođe home — track map">
+          <button onClick={onHome} className="shrink-0 py-2 -my-2 rounded-lg" aria-label="Cođe home — track map">
             <Logo />
           </button>
         ) : (
@@ -57,6 +86,28 @@ export default function Header({ onHome, lessonTitle }: { onHome?: () => void; l
         {lessonTitle && (
           <span className="min-w-0 truncate text-sm font-semibold text-muted border-l border-subtle pl-3">{lessonTitle}</span>
         )}
+        {tab && onTab && !lessonTitle && (
+          <nav className="ml-auto flex items-center gap-0.5 sm:gap-1" aria-label="Main">
+            {TABS.map((t) => (
+              <button
+                key={t.id}
+                onClick={() => {
+                  playSound('tap');
+                  onTab(t.id);
+                }}
+                aria-current={tab === t.id ? 'page' : undefined}
+                aria-label={t.label}
+                className={`relative h-11 min-w-11 px-2 sm:px-3 rounded-xl flex items-center justify-center gap-1.5 text-[14px] font-semibold ${tab === t.id ? 'text-ink' : 'text-muted hover:text-ink'}`}
+              >
+                {tab === t.id && <motion.span layoutId="tab-pill" transition={tapSpring} className="absolute inset-0 rounded-xl bg-white border border-subtle border-b-[3px] border-b-tactile" />}
+                <svg className="relative" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  {t.icon}
+                </svg>
+                <span className="relative hidden md:inline">{t.label}</span>
+              </button>
+            ))}
+          </nav>
+        )}
         <motion.button
           whileTap={{ scale: 0.9 }}
           transition={tapSpring}
@@ -64,7 +115,7 @@ export default function Header({ onHome, lessonTitle }: { onHome?: () => void; l
             toggleSound();
             if (!soundOn) setTimeout(() => playSound('tap'), 0);
           }}
-          className={`ml-auto size-11 grid place-items-center rounded-xl border ${soundOn ? 'text-ink border-subtle bg-card' : 'text-muted border-dashed border-tactile'}`}
+          className={`${tab && onTab && !lessonTitle ? '' : 'ml-auto'} size-11 shrink-0 grid place-items-center rounded-xl border ${soundOn ? 'text-ink border-subtle bg-card' : 'text-muted border-dashed border-tactile'}`}
           aria-label={soundOn ? 'Mute sounds' : 'Turn sounds on'}
           aria-pressed={!soundOn}
           title={soundOn ? 'Mute sounds' : 'Turn sounds on'}
